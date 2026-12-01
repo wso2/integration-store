@@ -4,13 +4,13 @@ Backend for the Integrator (Connector) Store. A scheduled job syncs Ballerina Ce
 
 ## Layout
 
-| Path         | Purpose                                                                                                                                                                       |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `service/`   | Ballerina package `wso2/integrator_store_backend`. Read-only GraphQL API (`POST /`, root path, port 8090). Deployed as a Choreo component (`service/.choreo/component.yaml`). |
-| `scheduler/` | Ballerina package `wso2/integrator_store_scheduler`. Scheduled sync from Ballerina Central, validation and snapshot publication.                                              |
-| `db/`        | Database schema (`schema.sql`, placeholder).                                                                                                                                  |
+| Path         | Purpose                                                                                                                                                                             |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `service/`   | Ballerina package `choreolabs/integrator_store_backend`. Read-only GraphQL API (`POST /`, root path, port 8090). Deployed as a Choreo component (`service/.choreo/component.yaml`). |
+| `scheduler/` | Ballerina package `choreolabs/integrator_store_scheduler`. Scheduled sync from Ballerina Central, validation and snapshot publication.                                              |
+| `db/`        | Database schema (`schema.sql`, placeholder).                                                                                                                                        |
 
-End-to-end tests live in `../e2e` (fake Central, backend, UI).
+End-to-end tests live in `../e2e` (mock Central, backend, UI).
 
 ## Build and test
 
