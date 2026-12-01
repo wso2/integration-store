@@ -15,8 +15,8 @@
 # specific language governing permissions and limitations
 # under the License.
 
-# E2E order: fake Central -> backend + scheduler (one sync cycle)
+# E2E order: mock Central -> backend + scheduler (one sync cycle)
 # -> GraphQL API -> UI render -> specs. Skeleton only; wire up as the pieces exist.
 set -e
-echo "e2e: not implemented yet (fake Central, backend, UI, specs)"
+echo "e2e: not implemented yet (mock Central, backend, UI, specs)"
 exit 1

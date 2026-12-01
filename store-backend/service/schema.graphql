@@ -18,12 +18,14 @@ enum Profile {
   INTEGRATOR
   MI
 }
+
 enum ConnectorSort {
   RELEVANCE
   POPULARITY
   NAME
   UPDATED
 }
+
 enum TriggerType {
   HTTP
   GRAPHQL
@@ -102,10 +104,12 @@ type Area {
   name: String!
   connectorCount: Int!
 }
+
 type Vendor {
   name: String!
   connectorCount: Int!
 }
+
 type ProfileCount {
   profile: Profile!
   connectorCount: Int!

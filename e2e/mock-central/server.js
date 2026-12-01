@@ -57,4 +57,4 @@ const server = http.createServer((req, res) => {
   );
 });
 
-server.listen(port, () => console.log(`fake Central listening on ${port}`));
+server.listen(port, () => console.log(`mock Central listening on ${port}`));

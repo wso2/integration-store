@@ -341,15 +341,15 @@ dependencies = [
 ]
 
 [[package]]
-org = "wso2"
+org = "choreolabs"
 name = "integrator_store_backend"
 version = "0.1.0"
 dependencies = [
 	{org = "ballerina", name = "graphql"}
 ]
 modules = [
-	{org = "wso2", packageName = "integrator_store_backend", moduleName = "integrator_store_backend"},
-	{org = "wso2", packageName = "integrator_store_backend", moduleName = "integrator_store_backend.query"},
-	{org = "wso2", packageName = "integrator_store_backend", moduleName = "integrator_store_backend.store"}
+	{org = "choreolabs", packageName = "integrator_store_backend", moduleName = "integrator_store_backend"},
+	{org = "choreolabs", packageName = "integrator_store_backend", moduleName = "integrator_store_backend.query"},
+	{org = "choreolabs", packageName = "integrator_store_backend", moduleName = "integrator_store_backend.store"}
 ]
 

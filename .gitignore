@@ -40,3 +40,11 @@ next-env.d.ts
 
 *-audit-report/
 
+# Ballerina (store-backend)
+store-backend/*/target/
+store-backend/*/Config.toml
+store-backend/service/generated/
+
+# Playwright (e2e)
+e2e/test-results/
+e2e/playwright-report/
