@@ -47,7 +47,7 @@ export const MI_MAPPING: Readonly<Record<string, readonly string[]>> = {
   'ballerinax/aws.s3': ['esb-connector-amazons3'],
   'ballerinax/aws.sqs': ['esb-connector-amazonsqs', 'esb-inbound-amazonsqs'],
   'ballerinax/azure.datalake': ['mi-connector-msazuredatalakestorage'],
-  'ballerinax/azure_storage_service': ['esb-connector-msazurestorage'],
+  'ballerinax/azure.storage.blob': ['esb-connector-msazurestorage'],
   'ballerinax/dayforce': ['esb-connector-dayforce'],
   'ballerinax/facebook.ads': ['esb-connector-facebookads'],
   'ballerinax/gcloud.pubsub': ['mi-connector-googlepubsub', 'mi-inbound-googlepubsub'],
