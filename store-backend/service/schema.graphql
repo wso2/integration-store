@@ -14,26 +14,52 @@
 # specific language governing permissions and limitations
 # under the License.
 
-enum Profile {
-  INTEGRATOR
-  MI
+type Query {
+  searchConnectors(
+    query: String
+    area: String
+    vendor: String
+    orgs: [String!]
+    profile: Profile
+    includeDeprecated: Boolean = false
+    sort: ConnectorSort
+    order: SortOrder
+    limit: Int = 30
+    offset: Int = 0
+  ): ConnectorSearchResult!
+  getConnector(org: String!, name: String!, version: String): Connector
+  searchTriggers(
+    query: String
+    type: TriggerType
+    limit: Int = 30
+    offset: Int = 0
+  ): TriggerSearchResult!
+  facets(query: String, area: String, vendor: String, orgs: [String!]): FacetResult!
+  snapshot: SnapshotInfo!
 }
 
-enum ConnectorSort {
-  RELEVANCE
-  POPULARITY
-  NAME
-  UPDATED
+type ConnectorSearchResult {
+  count: Int!
+  connectors: [Connector!]!
 }
 
-enum TriggerType {
-  HTTP
-  GRAPHQL
-  TCP
-  FILE
-  EVENT
-  AGENT
-  MCP
+type TriggerSearchResult {
+  count: Int!
+  triggers: [Trigger!]!
+}
+
+type FacetResult {
+  areas: [Area!]!
+  vendors: [Vendor!]!
+  profiles: [ProfileCount!]!
+}
+
+type SnapshotInfo {
+  snapshotId: String!
+  lastSyncAt: String!
+  stale: Boolean!
+  connectorCount: Int!
+  triggerCount: Int!
 }
 
 type Connector {
@@ -49,6 +75,7 @@ type Connector {
   sourceRepo: String
   repoUrl: String
   docsUrl: String
+  overview: String
   totalPullCount: Int
   areas: [String!]!
   vendor: String
@@ -56,19 +83,6 @@ type Connector {
   miComponents: [MIComponent!]!
   isDeprecated: Boolean!
   updatedAt: String!
-}
-
-type MIAsset {
-  name: String
-  downloadUrl: String
-}
-
-type MIRelease {
-  tagName: String
-  name: String
-  releaseUrl: String
-  products: [String!]!
-  assets: [MIAsset!]!
 }
 
 type MIComponent {
@@ -81,6 +95,19 @@ type MIComponent {
   repoUrl: String
   documentationUrl: String
   releases: [MIRelease!]!
+}
+
+type MIRelease {
+  tagName: String
+  name: String
+  releaseUrl: String
+  products: [String!]!
+  assets: [MIAsset!]!
+}
+
+type MIAsset {
+  name: String
+  downloadUrl: String
 }
 
 type Trigger {
@@ -115,53 +142,29 @@ type ProfileCount {
   connectorCount: Int!
 }
 
-type SnapshotInfo {
-  snapshotId: String!
-  lastSyncAt: String!
-  stale: Boolean!
-  connectorCount: Int!
-  triggerCount: Int!
+enum Profile {
+  INTEGRATOR
+  MI
 }
 
-type ConnectorSearchResult {
-  count: Int!
-  connectors: [Connector!]!
+enum ConnectorSort {
+  RELEVANCE
+  POPULARITY
+  NAME
+  UPDATED
 }
 
-type TriggerSearchResult {
-  count: Int!
-  triggers: [Trigger!]!
+enum SortOrder {
+  ASC
+  DESC
 }
 
-type FacetResult {
-  areas: [Area!]!
-  vendors: [Vendor!]!
-  profiles: [ProfileCount!]!
-}
-
-type Query {
-  searchConnectors(
-    query: String
-    area: String
-    vendor: String
-    orgs: [String!]
-    profile: Profile
-    includeDeprecated: Boolean = false
-    sort: ConnectorSort
-    limit: Int = 30
-    offset: Int = 0
-  ): ConnectorSearchResult!
-
-  getConnector(org: String!, name: String!, version: String): Connector
-
-  searchTriggers(
-    query: String
-    type: TriggerType
-    limit: Int = 30
-    offset: Int = 0
-  ): TriggerSearchResult!
-
-  facets(query: String, area: String, vendor: String, orgs: [String!]): FacetResult!
-
-  snapshot: SnapshotInfo!
+enum TriggerType {
+  HTTP
+  GRAPHQL
+  TCP
+  FILE
+  EVENT
+  AGENT
+  MCP
 }
