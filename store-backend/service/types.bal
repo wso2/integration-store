@@ -18,7 +18,7 @@ import ballerina/graphql;
 
 type schema service object {
     *graphql:Service;
-    resource function get searchConnectors(string? query, string? area, string? vendor, string[]? orgs, Profile? profile, ConnectorSort? sort, boolean? includeDeprecated = false, int? 'limit = 30, int? offset = 0) returns ConnectorSearchResult;
+    resource function get searchConnectors(string? query, string? area, string? vendor, string[]? orgs, Profile? profile, ConnectorSort? sort, SortOrder? 'order, boolean? includeDeprecated = false, int? 'limit = 30, int? offset = 0) returns ConnectorSearchResult;
     resource function get getConnector(string org, string name, string? version) returns Connector?;
     resource function get searchTriggers(string? query, TriggerType? 'type, int? 'limit = 30, int? offset = 0) returns TriggerSearchResult;
     resource function get facets(string? query, string? area, string? vendor, string[]? orgs) returns FacetResult;
@@ -30,6 +30,11 @@ public enum ConnectorSort {
     POPULARITY,
     NAME,
     UPDATED
+}
+
+public enum SortOrder {
+    ASC,
+    DESC
 }
 
 public enum Profile {
@@ -103,6 +108,10 @@ public distinct service class Connector {
     }
 
     resource function get docsUrl() returns string? {
+        panic error("not implemented");
+    }
+
+    resource function get overview() returns string? {
         panic error("not implemented");
     }
 

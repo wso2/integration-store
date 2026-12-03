@@ -17,7 +17,7 @@
 import ballerina/graphql;
 
 service schema on new graphql:Listener(servicePort) {
-    resource function get searchConnectors(string? query, string? area, string? vendor, string[]? orgs, Profile? profile, ConnectorSort? sort, boolean? includeDeprecated = false, int? 'limit = 30, int? offset = 0) returns ConnectorSearchResult {
+    resource function get searchConnectors(string? query, string? area, string? vendor, string[]? orgs, Profile? profile, ConnectorSort? sort, SortOrder? 'order, boolean? includeDeprecated = false, int? 'limit = 30, int? offset = 0) returns ConnectorSearchResult {
         panic error("not implemented");
     }
 
