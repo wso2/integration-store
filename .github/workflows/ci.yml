@@ -10,6 +10,9 @@ jobs:
   lint:
     name: Lint Code
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: store
 
     steps:
       - name: Checkout code
@@ -20,6 +23,7 @@ jobs:
         with:
           node-version: '18'
           cache: 'npm'
+          cache-dependency-path: store/package-lock.json
 
       - name: Install dependencies
         run: npm ci
@@ -33,6 +37,9 @@ jobs:
   typecheck:
     name: TypeScript Type Check
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: store
 
     steps:
       - name: Checkout code
@@ -43,6 +50,7 @@ jobs:
         with:
           node-version: '18'
           cache: 'npm'
+          cache-dependency-path: store/package-lock.json
 
       - name: Install dependencies
         run: npm ci
@@ -53,6 +61,9 @@ jobs:
   test:
     name: Run Tests
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: store
 
     steps:
       - name: Checkout code
@@ -63,6 +74,7 @@ jobs:
         with:
           node-version: '18'
           cache: 'npm'
+          cache-dependency-path: store/package-lock.json
 
       - name: Install dependencies
         run: npm ci
@@ -73,6 +85,9 @@ jobs:
   build:
     name: Build Application
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: store
 
     steps:
       - name: Checkout code
@@ -83,6 +98,7 @@ jobs:
         with:
           node-version: '18'
           cache: 'npm'
+          cache-dependency-path: store/package-lock.json
 
       - name: Install dependencies
         run: npm ci
@@ -94,12 +110,15 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: build-artifacts
-          path: build
+          path: store/build
           retention-days: 7
 
   security:
     name: Security Audit
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: store
 
     steps:
       - name: Checkout code
@@ -110,6 +129,7 @@ jobs:
         with:
           node-version: '18'
           cache: 'npm'
+          cache-dependency-path: store/package-lock.json
 
       - name: Run npm audit
         run: npm audit --audit-level=high --production

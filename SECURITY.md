@@ -82,6 +82,8 @@ When reporting a vulnerability, please include:
 We regularly monitor and update dependencies to address security vulnerabilities:
 
 ```bash
+cd store
+
 # Check for vulnerabilities
 npm audit
 

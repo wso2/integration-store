@@ -19,3 +19,9 @@ claude-audit-report
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+
+# Generated and local files
+coverage
+.vercel
+public/config.js
+public/priority-catalogue.json

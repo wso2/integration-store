@@ -15,5 +15,5 @@
 // under the License.
 
 // sync: Central client, poll-and-diff of the full listing, scheduler (ballerina/task).
-// Reference behaviour: scripts/lib/central.js in the frontend (page size 500, dedupe by
+// Reference behaviour: store/scripts/lib/central.js in the store UI (page size 500, dedupe by
 // org/name, check against Central's total, 3 attempts, do not percent-encode `sort`).

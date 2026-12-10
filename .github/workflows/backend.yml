@@ -3,10 +3,10 @@ name: Backend
 on:
   push:
     branches: [main, develop]
-    paths: ['store-backend/**', '.github/workflows/backend.yml']
+    paths: ['service/**', 'scheduler/**', 'db/**', '.github/workflows/backend.yml']
   pull_request:
     branches: [main, develop]
-    paths: ['store-backend/**', '.github/workflows/backend.yml']
+    paths: ['service/**', 'scheduler/**', 'db/**', '.github/workflows/backend.yml']
 
 jobs:
   build-and-test:
@@ -18,7 +18,7 @@ jobs:
         package: [service, scheduler]
     defaults:
       run:
-        working-directory: store-backend/${{ matrix.package }}
+        working-directory: ${{ matrix.package }}
     steps:
       - uses: actions/checkout@v4
       - uses: ballerina-platform/setup-ballerina@v1

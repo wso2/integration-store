@@ -141,7 +141,7 @@ The WSO2 Integration Store provides a user-friendly interface to discover, searc
 ```bash
 # Clone the repository
 git clone <repository-url>
-cd integration-store
+cd integration-store/store
 
 # Install dependencies
 npm install
@@ -155,6 +155,8 @@ Open [http://localhost:3000](http://localhost:3000) to view the application.
 ---
 
 ## Available Scripts
+
+Run these commands from the `store/` directory.
 
 ### Development
 
@@ -240,46 +242,56 @@ Runs Prettier formatting.
 
 ```text
 wso2-integration-store/
-├── public/
-│   ├── index.html                   # HTML entry point
-│   ├── manifest.json                # PWA manifest
-│   ├── _redirects                   # SPA routing config (Netlify/Vercel)
-│   └── images/
-│       ├── wso2-logo.svg            # WSO2 official logo
-│       └── wso2-integrator-correct.svg  # Integrator icon
-├── src/
-│   ├── index.tsx                    # React entry point
-│   ├── App.tsx                      # Root component with router
-│   ├── pages/
-│   │   └── HomePage.tsx             # Main Integration store page
-│   ├── components/
-│   │   ├── ConnectorCard/
-│   │   │   ├── ConnectorCard.tsx    # Individual connector card
-│   │   │   └── ConnectorCard.test.tsx
-│   │   ├── FilterSidebar/
-│   │   │   └── FilterSidebar.tsx    # Filter panel (Area/Vendor)
-│   │   ├── Pagination/
-│   │   │   ├── Pagination.tsx       # Pagination controls
-│   │   │   └── Pagination.test.tsx
-│   │   ├── SearchBar/
-│   │   │   ├── SearchBar.tsx        # Search input
-│   │   │   └── SearchBar.test.tsx
-│   │   ├── SortSelector/
-│   │   │   └── SortSelector.tsx     # Sort dropdown
-│   │   ├── ThemeProvider/
-│   │   │   └── ThemeProvider.tsx    # (Deprecated - using Oxygen UI)
-│   │   ├── ThemeToggle/
-│   │   │   └── ThemeToggle.tsx      # (Deprecated - using ColorSchemeToggle)
-│   │   └── WSO2Header/
-│   │       └── WSO2Header.tsx       # Branded header with Oxygen UI
-│   ├── lib/
-│   │   ├── rest-client.ts           # REST API integration with retry logic
-│   │   ├── connector-utils.ts       # Utility functions (filter/sort)
-│   │   └── graphql-client.ts        # (Deprecated) Legacy GraphQL client
-│   ├── styles/
-│   │   └── globals.css              # Global styles
-│   └── types/
-│       └── connector.ts             # TypeScript type definitions
+├── store/                           # Store UI (React)
+│   ├── public/
+│   │   ├── index.html                   # HTML entry point
+│   │   ├── manifest.json                # PWA manifest
+│   │   ├── _redirects                   # SPA routing config (Netlify/Vercel)
+│   │   └── images/
+│   │       ├── wso2-logo.svg            # WSO2 official logo
+│   │       └── wso2-integrator-correct.svg  # Integrator icon
+│   ├── src/
+│   │   ├── index.tsx                    # React entry point
+│   │   ├── App.tsx                      # Root component with router
+│   │   ├── pages/
+│   │   │   └── HomePage.tsx             # Main Integration store page
+│   │   ├── components/
+│   │   │   ├── ConnectorCard/
+│   │   │   │   ├── ConnectorCard.tsx    # Individual connector card
+│   │   │   │   └── ConnectorCard.test.tsx
+│   │   │   ├── FilterSidebar/
+│   │   │   │   └── FilterSidebar.tsx    # Filter panel (Area/Vendor)
+│   │   │   ├── Pagination/
+│   │   │   │   ├── Pagination.tsx       # Pagination controls
+│   │   │   │   └── Pagination.test.tsx
+│   │   │   ├── SearchBar/
+│   │   │   │   ├── SearchBar.tsx        # Search input
+│   │   │   │   └── SearchBar.test.tsx
+│   │   │   ├── SortSelector/
+│   │   │   │   └── SortSelector.tsx     # Sort dropdown
+│   │   │   ├── ThemeProvider/
+│   │   │   │   └── ThemeProvider.tsx    # (Deprecated - using Oxygen UI)
+│   │   │   ├── ThemeToggle/
+│   │   │   │   └── ThemeToggle.tsx      # (Deprecated - using ColorSchemeToggle)
+│   │   │   └── WSO2Header/
+│   │   │       └── WSO2Header.tsx       # Branded header with Oxygen UI
+│   │   ├── lib/
+│   │   │   ├── rest-client.ts           # REST API integration with retry logic
+│   │   │   ├── connector-utils.ts       # Utility functions (filter/sort)
+│   │   │   └── graphql-client.ts        # (Deprecated) Legacy GraphQL client
+│   │   ├── styles/
+│   │   │   └── globals.css              # Global styles
+│   │   └── types/
+│   │       └── connector.ts             # TypeScript type definitions
+│   ├── .npmrc                           # npm configuration (legacy-peer-deps)
+│   ├── config-overrides.js              # Webpack customization
+│   ├── package.json                     # Dependencies and scripts
+│   ├── tsconfig.json                    # TypeScript configuration
+│   └── vercel.json                      # Vercel deployment config
+├── service/                         # GraphQL API (Ballerina)
+├── scheduler/                       # Catalogue sync job (Ballerina)
+├── db/                              # Database schema
+├── e2e/                             # End-to-end tests
 ├── .docs/                           # Comprehensive documentation
 │   ├── AI-README.md                 # AI-focused implementation guide
 │   ├── FINAL-SOLUTION.md            # Performance optimization details
@@ -287,13 +299,31 @@ wso2-integration-store/
 │   ├── URL-ROUTING.md               # URL structure documentation
 │   └── VERCEL-BUILD-WARNINGS.md     # Build warnings explained
 ├── .gitignore
-├── .npmrc                           # npm configuration (legacy-peer-deps)
-├── config-overrides.js              # Webpack customization
-├── package.json                     # Dependencies and scripts
-├── tsconfig.json                    # TypeScript configuration
-├── vercel.json                      # Vercel deployment config
 └── README.md                        # This file
 ```
+
+---
+
+## Backend
+
+A scheduled job syncs Ballerina Central, validates the data and publishes an immutable snapshot. A read-only GraphQL service serves that snapshot to the store UI.
+
+| Path         | Purpose                                                                                                                                                                             |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `service/`   | Ballerina package `choreolabs/integrator_store_backend`. Read-only GraphQL API (`POST /`, root path, port 8090). Deployed as a Choreo component (`service/.choreo/component.yaml`). |
+| `scheduler/` | Ballerina package `choreolabs/integrator_store_scheduler`. Scheduled sync from Ballerina Central, validation and snapshot publication.                                              |
+| `db/`        | Database schema (`schema.sql`, placeholder).                                                                                                                                        |
+
+End-to-end tests live in `e2e/` (mock Central, backend, UI).
+
+Building requires Ballerina 2201.14.1. From the repository root:
+
+```bash
+(cd service && bal build && bal test)
+(cd scheduler && bal build && bal test)
+```
+
+The backend is in early development: the GraphQL resolvers, sync, enrichment and publication are not implemented yet.
 
 ---
 
@@ -305,7 +335,7 @@ No environment variables required. The application uses public Ballerina Central
 
 ### npm Configuration
 
-**File:** `.npmrc`
+**File:** `store/.npmrc`
 
 ```text
 legacy-peer-deps=true
@@ -315,7 +345,7 @@ Required to resolve TypeScript 5.x peer dependency conflicts with react-scripts 
 
 ### Webpack Configuration
 
-**File:** `config-overrides.js`
+**File:** `store/config-overrides.js`
 
 Custom webpack configuration for Create React App (using react-app-rewired).
 
@@ -326,7 +356,7 @@ Custom webpack configuration for Create React App (using react-app-rewired).
 
 ### Deployment Configuration
 
-**File:** `vercel.json`
+**File:** `store/vercel.json`
 
 ```json
 {
@@ -343,7 +373,7 @@ Enables client-side routing for single-page application.
 
 ### Theme Customization
 
-**Implementation:** `src/App.tsx`
+**Implementation:** `store/src/App.tsx`
 
 The application uses WSO2 Oxygen UI's theme system:
 
@@ -457,11 +487,11 @@ graphql AND org:ballerinax AND keyword:Area/Database
 ### Priority Catalogue (build-time catalog)
 
 Fetching the whole Ballerina Central catalog in the browser takes 10-30 s, so the build does it once.
-`scripts/generate-priority-catalogue.js` (run by `npm run build` through `scripts/prebuild.sh`, or on demand with
+`store/scripts/generate-priority-catalogue.js` (run by `npm run build` through `store/scripts/prebuild.sh`, or on demand with
 `npm run generate-priority`) fetches every package, drops hidden and deprecated ones, orders the rest by
-`ranking-data.json`, and writes `public/priority-catalogue.json` with the card data the store renders. Copies of
-`hidden-packages.json` and `deprecated-packages.json` are committed in `public/` for other tools; they are not
-generated, and a test fails if they drift from the files in `src/lib/connector-utils/`, so update both together.
+`ranking-data.json`, and writes `store/public/priority-catalogue.json` with the card data the store renders. Copies of
+`hidden-packages.json` and `deprecated-packages.json` are committed in `store/public/` for other tools; they are not
+generated, and a test fails if they drift from the files in `store/src/lib/connector-utils/`, so update both together.
 
 The list drives what the store renders, so **the build fails if it can't be generated** (Central unreachable, or
 fewer packages than Central reports). For a build that can't reach Central on purpose, set
@@ -469,7 +499,7 @@ fewer packages than Central reports). For a build that can't reach Central on pu
 `priority-catalogue.json` is a build output and is git-ignored; the deployed site serves it at `/priority-catalogue.json`,
 which is the copy to inspect when debugging.
 
-At runtime (`src/lib/rest-client/rest-client.ts`):
+At runtime (`store/src/lib/rest-client/rest-client.ts`):
 
 | View                                        | Source                                                                                |
 | ------------------------------------------- | ------------------------------------------------------------------------------------- |
@@ -626,7 +656,8 @@ See `.docs/LATEST_UPDATES.md` for migration details.
 
 1. Connect your Git repository to Vercel
 2. Set Framework Preset to "Create React App"
-3. Deploy
+3. Set Root Directory to `store`
+4. Deploy
 
 **Files required:**
 
@@ -640,13 +671,14 @@ See `.docs/LATEST_UPDATES.md` for migration details.
 
 **Build Settings:**
 
+- **Base Directory:** `store`
 - **Build Command:** `npm run build`
 - **Publish Directory:** `build`
-- **Redirects:** Configured in `public/_redirects`
+- **Redirects:** Configured in `store/public/_redirects`
 
 ### Docker
 
-**Dockerfile:**
+**Dockerfile** (save it in `store/`):
 
 ```dockerfile
 FROM node:18-alpine AS builder
@@ -682,6 +714,7 @@ server {
 **Build and Run:**
 
 ```bash
+cd store
 docker build -t wso2-integration-store .
 docker run -p 80:80 wso2-integration-store
 ```
@@ -754,10 +787,10 @@ See `.docs/URL-ROUTING.md` for complete documentation.
 
 ### Adding New Features
 
-1. **New Component**: Add to `src/components/`
-2. **New Utility**: Add to `src/lib/`
-3. **New Type**: Add to `src/types/`
-4. **New Page**: Add to `src/pages/` and update router in `App.tsx`
+1. **New Component**: Add to `store/src/components/`
+2. **New Utility**: Add to `store/src/lib/`
+3. **New Type**: Add to `store/src/types/`
+4. **New Page**: Add to `store/src/pages/` and update router in `App.tsx`
 
 ### Code Style
 
@@ -840,7 +873,7 @@ See `.docs/TESTING-GUIDE.md` for detailed testing instructions.
 ### Build Errors
 
 ```bash
-# Clear cache and rebuild
+# Clear cache and rebuild (from store/)
 rm -rf build node_modules package-lock.json
 npm install
 npm run build
@@ -851,7 +884,7 @@ npm run build
 If you see TypeScript version conflicts during deployment:
 
 ```bash
-# Ensure .npmrc exists with:
+# Ensure store/.npmrc exists with:
 legacy-peer-deps=true
 ```
 
@@ -882,7 +915,7 @@ See `.docs/VERCEL-BUILD-WARNINGS.md` for detailed explanation.
 ### Performance Issues
 
 ```bash
-# Analyze bundle size
+# Analyze bundle size (from store/)
 npm run build
 ls -lh build/static/js/
 
@@ -1028,7 +1061,7 @@ This is a WSO2 internal project. For contributions:
 1. Create a feature branch
 2. Make your changes
 3. Test thoroughly (see `.docs/TESTING-GUIDE.md`)
-4. Ensure no TypeScript errors (`npx tsc --noEmit`)
+4. Ensure no TypeScript errors (`npx tsc --noEmit`, run in `store/`)
 5. Format code (`npm run format`)
 6. Lint code (`npm run lint`)
 7. Submit a pull request
