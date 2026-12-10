@@ -1,1 +1,1 @@
-["ballerina/regex", "ballerina/xmldata"]
+["ballerina/regex", "ballerina/xmldata", "ballerinax/azure_storage_service"]
