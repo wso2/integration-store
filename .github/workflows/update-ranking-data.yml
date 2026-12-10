@@ -24,12 +24,15 @@ jobs:
         with:
           node-version: '18'
           cache: 'npm'
+          cache-dependency-path: store/package-lock.json
 
       - name: Install dependencies
         run: npm ci
+        working-directory: store
 
       - name: Run ranking data generator
         run: node scripts/generate-ranking-data.js
+        working-directory: store
 
       - name: Create PR if ranking data changed
         uses: peter-evans/create-pull-request@v8
@@ -45,4 +48,4 @@ jobs:
             "Most Popular" sort order on the Integration Store.
           branch: automated/update-ranking-data
           delete-branch: true
-          add-paths: public/ranking-data.json
+          add-paths: store/public/ranking-data.json

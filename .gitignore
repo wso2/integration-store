@@ -1,17 +1,17 @@
 # Dependencies
 node_modules
-/.pnp
+/store/.pnp
 .pnp.js
 
 # Testing
-/coverage
+/store/coverage
 
 # Next.js
-/.next/
-/out/
+/store/.next/
+/store/out/
 
 # Production
-/build
+/store/build
 
 # Misc
 .DS_Store
@@ -26,10 +26,10 @@ yarn-error.log*
 .env*.local
 
 # Generated at build time by scripts/generate-priority-catalogue.js
-public/priority-catalogue.json
+store/public/priority-catalogue.json
 
 # Config files (use deployment environment config)
-public/config.js
+store/public/config.js
 
 # Vercel
 .vercel
@@ -40,3 +40,13 @@ next-env.d.ts
 
 *-audit-report/
 
+# Ballerina (service and scheduler)
+service/target/
+scheduler/target/
+service/Config.toml
+scheduler/Config.toml
+service/generated/
+
+# Playwright (e2e)
+e2e/test-results/
+e2e/playwright-report/
