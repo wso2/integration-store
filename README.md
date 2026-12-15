@@ -291,6 +291,10 @@ wso2-integration-store/
 ├── service/                         # GraphQL API (Ballerina)
 ├── scheduler/                       # Catalogue sync job (Ballerina)
 ├── db/                              # Database schema
+├── contracts/                       # API contracts (GraphQL schema)
+├── data/                            # Curated lists shared by the store and the backend
+├── dev/                             # Local development setup (PostgreSQL)
+├── docs/                            # Design notes and architecture decision records
 ├── e2e/                             # End-to-end tests
 ├── .docs/                           # Comprehensive documentation
 │   ├── AI-README.md                 # AI-focused implementation guide
@@ -308,11 +312,15 @@ wso2-integration-store/
 
 A scheduled job syncs Ballerina Central, validates the data and publishes an immutable snapshot. A read-only GraphQL service serves that snapshot to the store UI.
 
-| Path         | Purpose                                                                                                                                                                             |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `service/`   | Ballerina package `choreolabs/integrator_store_backend`. Read-only GraphQL API (`POST /`, root path, port 8090). Deployed as a Choreo component (`service/.choreo/component.yaml`). |
-| `scheduler/` | Ballerina package `choreolabs/integrator_store_scheduler`. Scheduled sync from Ballerina Central, validation and snapshot publication.                                              |
-| `db/`        | Database schema (`schema.sql`, placeholder).                                                                                                                                        |
+| Path         | Purpose                                                                                                                                                                                                          |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `service/`   | Ballerina package `choreolabs/integrator_store_backend`. Read-only GraphQL API (`POST /`, root path, port 8090). Deployed as a Choreo component (`service/.choreo/component.yaml`).                              |
+| `scheduler/` | Ballerina package `choreolabs/integrator_store_scheduler`. Scheduled sync from Ballerina Central, validation and snapshot publication. Deployed as a Choreo scheduled task (`scheduler/.choreo/component.yaml`). |
+| `db/`        | Database schema (`schema.sql`, placeholder).                                                                                                                                                                     |
+| `contracts/` | API contracts shared by the service and its clients. `graphql/schema.graphql` is the GraphQL schema of the service.                                                                                              |
+| `data/`      | Curated lists shared by the store and the backend. Empty for now.                                                                                                                                                |
+| `dev/`       | Local PostgreSQL for development (`docker-compose.yml`). See `dev/README.md`.                                                                                                                                    |
+| `docs/`      | `design/` for design notes and `adr/` for architecture decision records.                                                                                                                                         |
 
 End-to-end tests live in `e2e/` (mock Central, backend, UI).
 
@@ -322,6 +330,14 @@ Building requires Ballerina 2201.14.1. From the repository root:
 (cd service && bal build && bal test)
 (cd scheduler && bal build && bal test)
 ```
+
+The GraphQL schema lives in `contracts/graphql/schema.graphql`, outside `service/`, so the store UI and contract tests can use it without depending on the service package. To generate the service types from it, run this from `service/`:
+
+```bash
+bal graphql -i ../contracts/graphql/schema.graphql -m service
+```
+
+Do not run it over the existing sources: it overwrites `service.bal` and `types.bal`, which drops their licence headers and the resolver stubs. Generate into a scratch copy and merge the changes by hand.
 
 The backend is in early development: the GraphQL resolvers, sync, enrichment and publication are not implemented yet.
 
