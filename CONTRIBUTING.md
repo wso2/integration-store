@@ -25,8 +25,10 @@ Thank you for your interest in contributing! This document provides guidelines f
 
    ```bash
    git clone <repository-url>
-   cd integration-store
+   cd integration-store/store
    ```
+
+   The store UI lives in `store/`. Run all `npm` and `npx` commands in this guide from that directory.
 
 2. **Install dependencies**
 
@@ -114,7 +116,7 @@ npm run format:check
 ### File Organization
 
 ```
-src/
+store/src/
 ├── pages/        # CRA/React pages
 ├── components/   # Reusable React components
 ├── lib/          # Utility functions and API clients
