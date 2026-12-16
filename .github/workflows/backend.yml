@@ -3,10 +3,10 @@ name: Backend
 on:
   push:
     branches: [main, develop, backend]
-    paths: ['service/**', 'scheduler/**', 'db/**', 'contracts/**', '.github/workflows/backend.yml']
+    paths: ['service/**', 'scheduler/**', 'db/**', 'contracts/**', 'tools/**', '.github/workflows/backend.yml']
   pull_request:
     branches: [main, develop, backend]
-    paths: ['service/**', 'scheduler/**', 'db/**', 'contracts/**', '.github/workflows/backend.yml']
+    paths: ['service/**', 'scheduler/**', 'db/**', 'contracts/**', 'tools/**', '.github/workflows/backend.yml']
 
 jobs:
   build-and-test:
