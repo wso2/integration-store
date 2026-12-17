@@ -171,5 +171,18 @@ function miComponentsParity() returns error? {
 @test:Config {}
 function profilesFollowMiMapping() {
     test:assertEquals(enrich:profilesOf("ballerinax", "kafka"), [enrich:INTEGRATOR, enrich:MI]);
+    test:assertEquals(enrich:profilesOf("BallerinaX", "Kafka"), [enrich:INTEGRATOR, enrich:MI]);
     test:assertEquals(enrich:profilesOf("ballerinax", "github"), [enrich:INTEGRATOR]);
+}
+
+@test:Config {}
+function miOnlyConnectorsHaveTheMiProfileOnly() {
+    test:assertEquals(enrich:profilesOf(enrich:MI_ONLY_ORG, "esb-connector-pcml"), [enrich:MI]);
+    test:assertEquals(enrich:profilesOf("WSO2-MI", "esb-connector-pcml"), [enrich:MI]);
+    // A second component of a connector identifies it too.
+    test:assertEquals(enrich:profilesOf(enrich:MI_ONLY_ORG, "esb-inbound-iso8583"), [enrich:MI]);
+    // Not in the list: a different letter case, an unknown id, another org.
+    test:assertEquals(enrich:profilesOf(enrich:MI_ONLY_ORG, "ESB-CONNECTOR-PCML"), [enrich:INTEGRATOR]);
+    test:assertEquals(enrich:profilesOf(enrich:MI_ONLY_ORG, "unknown"), [enrich:INTEGRATOR]);
+    test:assertEquals(enrich:profilesOf("ballerinax", "esb-connector-pcml"), [enrich:INTEGRATOR]);
 }
