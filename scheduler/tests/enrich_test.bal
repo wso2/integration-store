@@ -17,9 +17,10 @@
 // Parity tests: every case in tests/resources/golden.json is the output of the Store
 // frontend's own function. Regenerate with `node tools/gen-tables.js`.
 
+import integrator_store_scheduler.enrich;
+
 import ballerina/io;
 import ballerina/test;
-import integrator_store_scheduler.enrich;
 
 const string GOLDEN_PATH = "tests/resources/golden.json";
 const float TOLERANCE = 0.000000001;
@@ -45,6 +46,14 @@ function optionalFloat(json value) returns float|error? {
         return ();
     }
     float number = check value.cloneWithType();
+    return number;
+}
+
+function optionalInt(json value) returns int|error? {
+    if value is () {
+        return ();
+    }
+    int number = check value.cloneWithType();
     return number;
 }
 
@@ -115,11 +124,12 @@ function popularityParity() returns error? {
     string[] failures = [];
     foreach map<json> c in check loadCases("popularity") {
         float? rate = check optionalFloat(c["rate"]);
-        float? total = check optionalFloat(c["total"]);
+        int? total = check optionalInt(c["total"]);
         float expected = check c["expected"].cloneWithType();
-        float actual = enrich:popularityScore(rate, total);
+        float actual = enrich:computePopularityScore(rate, total);
         if (actual - expected).abs() > TOLERANCE {
-            failures.push(string `rate ${rate.toString()}, total ${total.toString()}: expected ${expected}, got ${actual}`);
+            string input = string `rate ${rate.toString()}, total ${total.toString()}`;
+            failures.push(string `${input}: expected ${expected}, got ${actual}`);
         }
     }
     test:assertEquals(failures.length(), 0, failures.toString());
@@ -174,21 +184,21 @@ function miComponentsParity() returns error? {
 
 @test:Config {}
 function profilesFollowMiMapping() {
-    test:assertEquals(enrich:profilesOf("ballerinax", "kafka"), [enrich:INTEGRATOR, enrich:MI]);
-    test:assertEquals(enrich:profilesOf("BallerinaX", "Kafka"), [enrich:INTEGRATOR, enrich:MI]);
-    test:assertEquals(enrich:profilesOf("ballerinax", "github"), [enrich:INTEGRATOR]);
+    test:assertEquals(enrich:getProfiles("ballerinax", "kafka"), [enrich:INTEGRATOR, enrich:MI]);
+    test:assertEquals(enrich:getProfiles("BallerinaX", "Kafka"), [enrich:INTEGRATOR, enrich:MI]);
+    test:assertEquals(enrich:getProfiles("ballerinax", "github"), [enrich:INTEGRATOR]);
 }
 
 @test:Config {}
 function miOnlyConnectorsHaveTheMiProfileOnly() {
-    test:assertEquals(enrich:profilesOf(enrich:MI_ONLY_ORG, "esb-connector-pcml"), [enrich:MI]);
-    test:assertEquals(enrich:profilesOf("WSO2-MI", "esb-connector-pcml"), [enrich:MI]);
+    test:assertEquals(enrich:getProfiles(enrich:MI_ONLY_ORG, "esb-connector-pcml"), [enrich:MI]);
+    test:assertEquals(enrich:getProfiles("WSO2-MI", "esb-connector-pcml"), [enrich:MI]);
     // A second component of a connector identifies it too.
-    test:assertEquals(enrich:profilesOf(enrich:MI_ONLY_ORG, "esb-inbound-iso8583"), [enrich:MI]);
+    test:assertEquals(enrich:getProfiles(enrich:MI_ONLY_ORG, "esb-inbound-iso8583"), [enrich:MI]);
     // Not in the list: a different letter case, an unknown id, another org.
-    test:assertEquals(enrich:profilesOf(enrich:MI_ONLY_ORG, "ESB-CONNECTOR-PCML"), [enrich:INTEGRATOR]);
-    test:assertEquals(enrich:profilesOf(enrich:MI_ONLY_ORG, "unknown"), [enrich:INTEGRATOR]);
-    test:assertEquals(enrich:profilesOf("ballerinax", "esb-connector-pcml"), [enrich:INTEGRATOR]);
+    test:assertEquals(enrich:getProfiles(enrich:MI_ONLY_ORG, "ESB-CONNECTOR-PCML"), [enrich:INTEGRATOR]);
+    test:assertEquals(enrich:getProfiles(enrich:MI_ONLY_ORG, "unknown"), [enrich:INTEGRATOR]);
+    test:assertEquals(enrich:getProfiles("ballerinax", "esb-connector-pcml"), [enrich:INTEGRATOR]);
 }
 
 @test:Config {}
@@ -196,9 +206,9 @@ function miComponentIdsAreReadOnly() {
     string[] hit = enrich:getMiComponentIds("ballerinax", "kafka");
     string[] miss = enrich:getMiComponentIds("ballerinax", "github");
     test:assertTrue(hit.length() > 0);
-    test:assertTrue(hit.isReadOnly());
+    test:assertTrue(<any>hit is readonly);
     test:assertEquals(miss, []);
-    test:assertTrue(miss.isReadOnly());
+    test:assertTrue(<any>miss is readonly);
 }
 
 @test:Config {}

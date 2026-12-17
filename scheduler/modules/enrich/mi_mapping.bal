@@ -17,12 +17,6 @@
 // MI profile of a package, ported from the Store frontend
 // (store/src/lib/mi-connector/mi-mapping.ts and store/src/lib/mi-connector/profile-search.ts).
 
-# Runtime a connector can be used with.
-public enum Profile {
-    INTEGRATOR,
-    MI
-}
-
 # The MI component ids mapped to a Ballerina package, in display order. The first id is the
 # component selected by default. Letter case of org and name is ignored.
 #
@@ -41,7 +35,7 @@ public isolated function getMiComponentIds(string org, string name) returns read
 # + org - the package org
 # + name - the package name, or a component id of an MI-only connector
 # + return - the profiles
-public isolated function profilesOf(string org, string name) returns Profile[] {
+public isolated function getProfiles(string org, string name) returns Profile[] {
     if isMiOnlyConnector(org, name) {
         return [MI];
     }

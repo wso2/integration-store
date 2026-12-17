@@ -17,29 +17,15 @@
 // Round-robin ordering of "Most Popular" across Areas, ported from the Store frontend
 // (store/src/lib/priority-catalogue/area-interleave.js) so the default order matches.
 
-# A package as the Area interleave sees it.
-#
-# + keywords - the package keywords
-# + rate - downloads per day; no rate counts as zero
-public type InterleaveItem record {|
-    string[] keywords;
-    float? rate = ();
-|};
-
-type AreaEntry record {|
-    int index;
-    int typeRank;
-|};
-
 # Orders packages for the default "Most Popular" view.
 #
 # 1. Each item goes to the first of its `Area/` keywords that is in `AREA_ORDER`.
 # 2. With `applyFloor`, an item whose rate is below `minRate` (`minLibraryRate` for
-#    libraries) does not take part in the rounds.
+# libraries) does not take part in the rounds.
 # 3. Inside an Area: Connector, then Trigger, then Library, then everything else; input
-#    order is kept within each type.
+# order is kept within each type.
 # 4. Rounds: item 1 of every Area, then item 2 of every Area, and so on, with the Areas
-#    always visited in `AREA_ORDER`.
+# always visited in `AREA_ORDER`.
 # 5. Items below the floor and items with no listed Area follow, in input order.
 #
 # + items - the packages, already in download-rate order
@@ -55,8 +41,8 @@ public isolated function interleaveByArea(InterleaveItem[] items, boolean applyF
 
     foreach int index in 0 ..< items.length() {
         InterleaveItem item = items[index];
-        string? area = areaOf(item.keywords);
-        int typeRank = typeRankOf(item.keywords);
+        string? area = findArea(item.keywords);
+        int typeRank = getTypeRank(item.keywords);
         float floor = typeRank == LIBRARY_TYPE_RANK ? minLibraryRate : minRate;
         float rate = item.rate ?: 0.0;
         boolean belowFloor = applyFloor && !(rate >= floor);
@@ -81,13 +67,8 @@ public isolated function interleaveByArea(InterleaveItem[] items, boolean applyF
     string[] areas = from string area in AREA_ORDER
         where groups.hasKey(area)
         select area;
-    int longest = 0;
-    foreach string area in areas {
-        int size = groups.get(area).length();
-        if size > longest {
-            longest = size;
-        }
-    }
+    int longest = int:max(0, ...from string area in areas
+                select groups.get(area).length());
 
     int[] result = [];
     foreach int round in 0 ..< longest {
@@ -107,17 +88,14 @@ public isolated function interleaveByArea(InterleaveItem[] items, boolean applyF
 #
 # + keywords - the package keywords
 # + return - the Area, or `()` when the package has none
-isolated function areaOf(string[] keywords) returns string? {
-    boolean isBuiltIn = keywords.indexOf("Area/Built-in") !is ();
-    foreach string keyword in keywords {
-        if !keyword.startsWith("Area/") {
+isolated function findArea(string[] keywords) returns string? {
+    string[] tags = getTagValues(keywords, AREA_PREFIX);
+    boolean isBuiltIn = tags.indexOf(BUILT_IN_AREA) !is ();
+    foreach string tag in tags {
+        if tag == "" || tag == BUILT_IN_AREA || (tag == "Communication" && isBuiltIn) {
             continue;
         }
-        string raw = keyword.substring(5);
-        if raw == "" || raw == "Built-in" || (raw == "Communication" && isBuiltIn) {
-            continue;
-        }
-        string area = AREA_ALIASES[raw] ?: raw;
+        string area = AREA_ALIASES[tag] ?: tag;
         if AREA_ORDER.indexOf(area) !is () {
             return area;
         }
@@ -129,13 +107,10 @@ isolated function areaOf(string[] keywords) returns string? {
 #
 # + keywords - the package keywords
 # + return - the type rank
-isolated function typeRankOf(string[] keywords) returns int {
+isolated function getTypeRank(string[] keywords) returns int {
     int rank = OTHER_TYPE_RANK;
-    foreach string keyword in keywords {
-        if !keyword.startsWith("Type/") {
-            continue;
-        }
-        int? known = TYPE_ORDER[keyword.substring(5)];
+    foreach string tag in getTagValues(keywords, TYPE_PREFIX) {
+        int? known = TYPE_ORDER[tag];
         if known is int && known < rank {
             rank = known;
         }

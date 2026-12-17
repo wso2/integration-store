@@ -14,6 +14,23 @@
 // specific language governing permissions and limitations
 // under the License.
 
+# Metadata read from a package's keywords.
+#
+# + area - the Area tags, without "Built-in"; `["Other"]` when there are none
+# + vendor - the first Vendor tag; "Other" when there is none
+# + types - the Type tags; `["Other"]` when there are none
+public type ConnectorMetadata record {|
+    string[] area;
+    string vendor;
+    string[] types;
+|};
+
+# Runtime a connector can be used with.
+public enum Profile {
+    INTEGRATOR,
+    MI
+}
+
 # A connector of the MI profile that has no Ballerina package.
 #
 # + id - the id of the first component, used in the connector's URL
@@ -25,4 +42,22 @@ public type MiOnlyConnector record {|
     string name;
     string summary;
     string[] componentIds;
+|};
+
+# A package as the Area interleave sees it.
+#
+# + keywords - the package keywords
+# + rate - downloads per day; no rate counts as zero
+public type InterleaveItem record {|
+    string[] keywords;
+    float? rate = ();
+|};
+
+# An item placed in an Area during the interleave.
+#
+# + index - the position of the item in the input
+# + typeRank - the rank of its package type inside the Area
+type AreaEntry record {|
+    int index;
+    int typeRank;
 |};

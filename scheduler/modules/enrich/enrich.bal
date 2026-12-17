@@ -24,16 +24,12 @@ import ballerina/lang.regexp;
 # Value used when a package has no Area, Vendor or Type keyword.
 public const string METADATA_FALLBACK = "Other";
 
-# Metadata read from a package's keywords.
-#
-# + area - the Area tags, without "Built-in"; `["Other"]` when there are none
-# + vendor - the first Vendor tag; "Other" when there is none
-# + types - the Type tags; `["Other"]` when there are none
-public type ConnectorMetadata record {|
-    string[] area;
-    string vendor;
-    string[] types;
-|};
+const AREA_PREFIX = "Area/";
+const VENDOR_PREFIX = "Vendor/";
+const TYPE_PREFIX = "Type/";
+const NAME_PREFIX = "Name/";
+// Marks standard library packages; it is not an Area.
+const BUILT_IN_AREA = "Built-in";
 
 # Lower-cases the text and turns the separators of package names (`.`, `_`, `-`) into single
 # spaces, so "aws sns" matches the package `aws.sns`. Apply it to both query and searched text.
@@ -47,42 +43,38 @@ public isolated function normalizeForSearch(string text) returns string {
 }
 
 # Reads Area, Vendor and Type from keywords of the form `Area/x`, `Vendor/x`, `Type/x`.
-# The "Built-in" area is dropped; anything missing falls back to "Other".
+# The "Built-in" area is dropped and only the first `Vendor/` keyword counts. A missing area,
+# vendor or type, or an empty first vendor, falls back to "Other".
 #
 # + keywords - the package keywords
 # + return - the parsed metadata
 public isolated function parseConnectorMetadata(string[] keywords) returns ConnectorMetadata {
-    string[] areas = [];
-    string[] types = [];
-    string? vendorTag = ();
-    foreach string keyword in keywords {
-        if keyword.startsWith("Area/") {
-            string area = keyword.substring(5);
-            if area != "Built-in" {
-                areas.push(area);
-            }
-        } else if keyword.startsWith("Vendor/") {
-            if vendorTag is () {
-                vendorTag = keyword.substring(7);
-            }
-        } else if keyword.startsWith("Type/") {
-            types.push(keyword.substring(5));
-        }
-    }
-    string vendor = METADATA_FALLBACK;
-    if vendorTag is string && vendorTag != "" {
-        vendor = vendorTag;
-    }
+    string[] areas = from string area in getTagValues(keywords, AREA_PREFIX)
+        where area != BUILT_IN_AREA
+        select area;
+    string[] vendors = getTagValues(keywords, VENDOR_PREFIX);
+    string[] types = getTagValues(keywords, TYPE_PREFIX);
     return {
         area: areas.length() > 0 ? areas : [METADATA_FALLBACK],
-        vendor,
+        vendor: vendors.length() > 0 && vendors[0] != "" ? vendors[0] : METADATA_FALLBACK,
         types: types.length() > 0 ? types : [METADATA_FALLBACK]
     };
 }
 
-# The card title of a package. Order: full-name override, `Name/` keyword, per-word
-# capitalisation (a word that matches the vendor takes the vendor's spelling), then plain
-# capitalisation of each dot-separated part.
+# The values of the keywords that start with a prefix, in keyword order.
+#
+# + keywords - the package keywords
+# + prefix - the tag prefix, such as `Area/`
+# + return - what follows the prefix in each matching keyword
+isolated function getTagValues(string[] keywords, string prefix) returns string[] {
+    return from string keyword in keywords
+        where keyword.startsWith(prefix)
+        select keyword.substring(prefix.length());
+}
+
+# The card title of a package. A full-name override wins, then the first `Name/` keyword if
+# it is not blank. Otherwise each dot-separated part takes its dictionary spelling, or, for
+# the first part only, the vendor's spelling when the two match, or else a capital letter.
 #
 # + packageName - the package name without its org
 # + vendor - the package vendor, if known
@@ -95,8 +87,8 @@ public isolated function getDisplayName(string packageName, string? vendor = (),
         return overridden;
     }
     foreach string keyword in keywords {
-        if keyword.startsWith("Name/") {
-            string extracted = keyword.substring(5).trim();
+        if keyword.startsWith(NAME_PREFIX) {
+            string extracted = keyword.substring(NAME_PREFIX.length()).trim();
             if extracted != "" {
                 return extracted;
             }
@@ -104,8 +96,7 @@ public isolated function getDisplayName(string packageName, string? vendor = (),
         }
     }
     string[] words = [];
-    int index = 0;
-    foreach string part in regexp:split(re `\.`, packageName) {
+    foreach [int, string] [index, part] in regexp:split(re `\.`, packageName).enumerate() {
         string lowerPart = part.toLowerAscii();
         string? known = CAPITALIZATION_DICTIONARY[lowerPart];
         if known is string && known != "" {
@@ -117,7 +108,6 @@ public isolated function getDisplayName(string packageName, string? vendor = (),
         } else {
             words.push(capitalizeFirst(part));
         }
-        index += 1;
     }
     return string:'join(" ", ...words);
 }
@@ -156,8 +146,8 @@ public isolated function isHiddenPackage(string name, string? org = ()) returns 
 # + ratePerDay - downloads per day of the latest mature version, if ranked
 # + totalPullCount - lifetime downloads of the package
 # + return - the score; higher ranks first
-public isolated function popularityScore(float? ratePerDay, float? totalPullCount) returns float {
+public isolated function computePopularityScore(float? ratePerDay, int? totalPullCount) returns float {
     float rate = ratePerDay is float && ratePerDay > 0.0 ? ratePerDay : 0.0;
-    float total = totalPullCount is float && totalPullCount > 0.0 ? totalPullCount : 0.0;
+    float total = totalPullCount is int && totalPullCount > 0 ? <float>totalPullCount : 0.0;
     return RATE_WEIGHT * (rate + 1.0).log10() + TOTAL_WEIGHT * (total + 1.0).log10();
 }
