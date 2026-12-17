@@ -186,3 +186,13 @@ function miOnlyConnectorsHaveTheMiProfileOnly() {
     test:assertEquals(enrich:profilesOf(enrich:MI_ONLY_ORG, "unknown"), [enrich:INTEGRATOR]);
     test:assertEquals(enrich:profilesOf("ballerinax", "esb-connector-pcml"), [enrich:INTEGRATOR]);
 }
+
+@test:Config {}
+function miComponentIdsAreReadOnly() {
+    string[] hit = enrich:getMiComponentIds("ballerinax", "kafka");
+    string[] miss = enrich:getMiComponentIds("ballerinax", "github");
+    test:assertTrue(hit.length() > 0);
+    test:assertTrue(hit.isReadOnly());
+    test:assertEquals(miss, []);
+    test:assertTrue(miss.isReadOnly());
+}

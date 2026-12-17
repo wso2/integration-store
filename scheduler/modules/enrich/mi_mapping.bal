@@ -28,8 +28,8 @@ public enum Profile {
 #
 # + org - the package org
 # + name - the package name
-# + return - the component ids; empty when the package has no MI profile
-public isolated function getMiComponentIds(string org, string name) returns string[] {
+# + return - the component ids, read-only; empty when the package has no MI profile
+public isolated function getMiComponentIds(string org, string name) returns readonly & string[] {
     return MI_MAPPING[(org + "/" + name).toLowerAscii()] ?: [];
 }
 
