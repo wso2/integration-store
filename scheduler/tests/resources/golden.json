@@ -1411,6 +1411,51 @@
       "vendor": null,
       "keywords": [],
       "expected": "AI Agent"
+    },
+    {
+      "name": "custom.thing",
+      "vendor": null,
+      "keywords": [
+        "Name/ ",
+        "Name/Second Name"
+      ],
+      "expected": "Custom Thing"
+    },
+    {
+      "name": "foo.api",
+      "vendor": null,
+      "keywords": [],
+      "expected": "Foo API"
+    },
+    {
+      "name": "foo.acme",
+      "vendor": "ACME",
+      "keywords": [],
+      "expected": "Foo Acme"
+    },
+    {
+      "name": "stripe",
+      "vendor": "STRIPE Inc",
+      "keywords": [],
+      "expected": "Stripe"
+    },
+    {
+      "name": "acme",
+      "vendor": "Acme Corp",
+      "keywords": [],
+      "expected": "Acme Corp"
+    },
+    {
+      "name": "acmecloud",
+      "vendor": "Acme",
+      "keywords": [],
+      "expected": "Acme"
+    },
+    {
+      "name": "",
+      "vendor": null,
+      "keywords": [],
+      "expected": ""
     }
   ],
   "metadata": [
@@ -1512,6 +1557,36 @@
       "keywords": [
         "Type/Other",
         "Vendor/Other"
+      ],
+      "expected": {
+        "area": [
+          "Other"
+        ],
+        "vendor": "Other",
+        "type": [
+          "Other"
+        ]
+      }
+    },
+    {
+      "keywords": [
+        "Vendor/First",
+        "Vendor/Second"
+      ],
+      "expected": {
+        "area": [
+          "Other"
+        ],
+        "vendor": "First",
+        "type": [
+          "Other"
+        ]
+      }
+    },
+    {
+      "keywords": [
+        "Vendor/",
+        "Vendor/Second"
       ],
       "expected": {
         "area": [
@@ -3282,11 +3357,6 @@
       "expected": 0
     },
     {
-      "rate": null,
-      "total": null,
-      "expected": 0
-    },
-    {
       "rate": 0,
       "total": 0,
       "expected": 0
@@ -3610,6 +3680,209 @@
         "unlisted",
         "noarea"
       ]
+    },
+    {
+      "case": "rates on and just below each default floor",
+      "floor": true,
+      "items": [
+        {
+          "name": "belowConnectorFloor",
+          "keywords": [
+            "Area/CRM & Sales",
+            "Type/Connector"
+          ],
+          "rate": 4.999
+        },
+        {
+          "name": "belowLibraryFloor",
+          "keywords": [
+            "Area/ERP & Business Operations",
+            "Type/Library"
+          ],
+          "rate": 24.999
+        },
+        {
+          "name": "onLibraryFloor",
+          "keywords": [
+            "Area/Database",
+            "Type/Library"
+          ],
+          "rate": 25
+        },
+        {
+          "name": "onConnectorFloor",
+          "keywords": [
+            "Area/Messaging",
+            "Type/Connector"
+          ],
+          "rate": 5
+        }
+      ],
+      "expected": [
+        "onLibraryFloor",
+        "onConnectorFloor",
+        "belowConnectorFloor",
+        "belowLibraryFloor"
+      ]
+    },
+    {
+      "case": "custom floors",
+      "floor": true,
+      "minRate": 10,
+      "minLibraryRate": 8,
+      "items": [
+        {
+          "name": "belowConnectorFloor",
+          "keywords": [
+            "Area/CRM & Sales",
+            "Type/Connector"
+          ],
+          "rate": 9.999
+        },
+        {
+          "name": "belowLibraryFloor",
+          "keywords": [
+            "Area/ERP & Business Operations",
+            "Type/Library"
+          ],
+          "rate": 7.999
+        },
+        {
+          "name": "onLibraryFloor",
+          "keywords": [
+            "Area/Database",
+            "Type/Library"
+          ],
+          "rate": 8
+        },
+        {
+          "name": "onConnectorFloor",
+          "keywords": [
+            "Area/Messaging",
+            "Type/Connector"
+          ],
+          "rate": 10
+        }
+      ],
+      "expected": [
+        "onLibraryFloor",
+        "onConnectorFloor",
+        "belowConnectorFloor",
+        "belowLibraryFloor"
+      ]
+    },
+    {
+      "case": "type order inside an Area",
+      "floor": true,
+      "items": [
+        {
+          "name": "other",
+          "keywords": [
+            "Area/Database",
+            "Type/Other"
+          ],
+          "rate": 90
+        },
+        {
+          "name": "library",
+          "keywords": [
+            "Area/Database",
+            "Type/Library"
+          ],
+          "rate": 80
+        },
+        {
+          "name": "trigger",
+          "keywords": [
+            "Area/Database",
+            "Type/Trigger"
+          ],
+          "rate": 70
+        },
+        {
+          "name": "connector1",
+          "keywords": [
+            "Area/Database",
+            "Type/Connector"
+          ],
+          "rate": 60
+        },
+        {
+          "name": "untyped",
+          "keywords": [
+            "Area/Database"
+          ],
+          "rate": 50
+        },
+        {
+          "name": "connector2",
+          "keywords": [
+            "Area/Database",
+            "Type/Connector"
+          ],
+          "rate": 40
+        }
+      ],
+      "expected": [
+        "connector1",
+        "connector2",
+        "trigger",
+        "library",
+        "other",
+        "untyped"
+      ]
+    },
+    {
+      "case": "built-in packages",
+      "floor": true,
+      "items": [
+        {
+          "name": "builtinOnly",
+          "keywords": [
+            "Area/Built-in",
+            "Type/Connector"
+          ],
+          "rate": 90
+        },
+        {
+          "name": "builtinComm",
+          "keywords": [
+            "Area/Communication",
+            "Area/Built-in",
+            "Type/Connector"
+          ],
+          "rate": 80
+        },
+        {
+          "name": "builtinDb",
+          "keywords": [
+            "Area/Built-in",
+            "Area/Database",
+            "Type/Connector"
+          ],
+          "rate": 70
+        },
+        {
+          "name": "comm",
+          "keywords": [
+            "Area/Communication",
+            "Type/Connector"
+          ],
+          "rate": 60
+        }
+      ],
+      "expected": [
+        "comm",
+        "builtinDb",
+        "builtinOnly",
+        "builtinComm"
+      ]
+    },
+    {
+      "case": "no items",
+      "floor": true,
+      "items": [],
+      "expected": []
     }
   ],
   "miComponents": [

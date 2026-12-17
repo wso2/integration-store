@@ -235,6 +235,17 @@ for (const name of Object.keys(DISPLAY_NAME_OVERRIDES).sort()) {
   ['custom.thing', null, ['Area/Finance', 'Name/Padded Name  ']],
   ['mssql', null, []],
   ['ai.agent', null, []],
+  // Only the first Name/ keyword counts.
+  ['custom.thing', null, ['Name/ ', 'Name/Second Name']],
+  // Dictionary words apply to every part; the vendor spelling only to the first.
+  ['foo.api', null, []],
+  ['foo.acme', 'ACME', []],
+  // The dictionary wins over the vendor.
+  ['stripe', 'STRIPE Inc', []],
+  // Partial vendor matches, in both directions.
+  ['acme', 'Acme Corp', []],
+  ['acmecloud', 'Acme', []],
+  ['', null, []],
 ].forEach(([n, v, k]) => golden.displayName.push(displayCase(n, v, k)));
 
 [
@@ -245,6 +256,8 @@ for (const name of Object.keys(DISPLAY_NAME_OVERRIDES).sort()) {
   ['Vendor/', 'Area/', 'Type/'],
   ['Some random keyword', 'Area/CRM & Sales'],
   ['Type/Other', 'Vendor/Other'],
+  ['Vendor/First', 'Vendor/Second'],
+  ['Vendor/', 'Vendor/Second'],
 ].forEach((keywords) =>
   golden.metadata.push({ keywords, expected: utils.parseConnectorMetadata(keywords) })
 );
@@ -280,7 +293,6 @@ for (const entry of [...utils.HIDDEN_PACKAGES].sort()) {
 
 [
   [null, null],
-  [undefined, undefined],
   [0, 0],
   [-3, -9],
   [5, 1000],
@@ -327,6 +339,51 @@ golden.interleave.push({
   items,
   expected: names(interleave.interleaveByArea(items)),
 });
+
+const interleaveCase = (label, list, { floor = true, minRate, minLibraryRate } = {}) => {
+  const options = floor ? { rateOf: (i) => i.rate, minRate, minLibraryRate } : {};
+  golden.interleave.push({
+    case: label,
+    floor,
+    ...(minRate === undefined ? {} : { minRate, minLibraryRate }),
+    items: list,
+    expected: names(interleave.interleaveByArea(list, options)),
+  });
+};
+const connector = (name, area, rate) => item(name, [`Area/${area}`, 'Type/Connector'], rate);
+const library = (name, area, rate) => item(name, [`Area/${area}`, 'Type/Library'], rate);
+// The items below a floor come first, so they would lead the result if they took part.
+interleaveCase('rates on and just below each default floor', [
+  connector('belowConnectorFloor', 'CRM & Sales', 4.999),
+  library('belowLibraryFloor', 'ERP & Business Operations', 24.999),
+  library('onLibraryFloor', 'Database', 25),
+  connector('onConnectorFloor', 'Messaging', 5),
+]);
+interleaveCase(
+  'custom floors',
+  [
+    connector('belowConnectorFloor', 'CRM & Sales', 9.999),
+    library('belowLibraryFloor', 'ERP & Business Operations', 7.999),
+    library('onLibraryFloor', 'Database', 8),
+    connector('onConnectorFloor', 'Messaging', 10),
+  ],
+  { minRate: 10, minLibraryRate: 8 }
+);
+interleaveCase('type order inside an Area', [
+  item('other', ['Area/Database', 'Type/Other'], 90),
+  library('library', 'Database', 80),
+  item('trigger', ['Area/Database', 'Type/Trigger'], 70),
+  connector('connector1', 'Database', 60),
+  item('untyped', ['Area/Database'], 50),
+  connector('connector2', 'Database', 40),
+]);
+interleaveCase('built-in packages', [
+  item('builtinOnly', ['Area/Built-in', 'Type/Connector'], 90),
+  item('builtinComm', ['Area/Communication', 'Area/Built-in', 'Type/Connector'], 80),
+  item('builtinDb', ['Area/Built-in', 'Area/Database', 'Type/Connector'], 70),
+  connector('comm', 'Communication', 60),
+]);
+interleaveCase('no items', []);
 
 const miCase = (org, name) => ({
   org,

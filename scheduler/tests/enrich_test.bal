@@ -143,7 +143,11 @@ function interleaveParity() returns error? {
             items.push({keywords, rate});
         }
         string[] expected = check c["expected"].cloneWithType();
-        int[] positions = enrich:interleaveByArea(items, applyFloor);
+        float? minRate = check optionalFloat(c["minRate"]);
+        float? minLibraryRate = check optionalFloat(c["minLibraryRate"]);
+        int[] positions = minRate is float && minLibraryRate is float
+            ? enrich:interleaveByArea(items, applyFloor, minRate, minLibraryRate)
+            : enrich:interleaveByArea(items, applyFloor);
         string[] actual = from int position in positions
             select names[position];
         if actual != expected {
@@ -195,4 +199,22 @@ function miComponentIdsAreReadOnly() {
     test:assertTrue(hit.isReadOnly());
     test:assertEquals(miss, []);
     test:assertTrue(miss.isReadOnly());
+}
+
+@test:Config {}
+function interleaveAppliesTheFloorByDefault() {
+    enrich:InterleaveItem[] items = [
+        {keywords: ["Area/Database"], rate: 1.0},
+        {keywords: ["Area/Messaging"], rate: 100.0}
+    ];
+    test:assertEquals(enrich:interleaveByArea(items), [1, 0]);
+    test:assertEquals(enrich:interleaveByArea(items, false), [0, 1]);
+}
+
+@test:Config {}
+function optionalArgumentsCanBeLeftOut() {
+    test:assertEquals(enrich:getDisplayName("github"), "GitHub");
+    test:assertTrue(enrich:isHiddenPackage("choreo"));
+    test:assertFalse(enrich:isHiddenPackage("azure_storage_service"));
+    test:assertFalse(enrich:isHiddenPackage("azure_storage_service", ""));
 }
