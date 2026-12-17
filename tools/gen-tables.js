@@ -25,7 +25,8 @@
  * produce the expected values. The frontend sources are not modified.
  *
  * Usage (from the repository root):  node tools/gen-tables.js [repoRoot]
- * Sources are read from store/src/lib. Needs the `typescript` package from store/node_modules
+ * Sources are read from, and the generated files written under, repoRoot (by default the
+ * repository holding this script). Sources are in store/src/lib. Needs the `typescript` package from store/node_modules
  * (run `npm ci` in store/ first).
  */
 const fs = require('fs');
@@ -163,8 +164,8 @@ ${[...new Set([...utils.HIDDEN_PACKAGES].map((e) => e.toLowerCase()))]
 };
 
 # Minimum downloads per day to take a turn in the Area rounds; libraries need more.
-public const decimal MIN_RATE_PER_DAY = ${interleave.MIN_RATE_PER_DAY}.0;
-public const decimal MIN_LIBRARY_RATE_PER_DAY = ${interleave.MIN_LIBRARY_RATE_PER_DAY}.0;
+public const float MIN_RATE_PER_DAY = ${interleave.MIN_RATE_PER_DAY};
+public const float MIN_LIBRARY_RATE_PER_DAY = ${interleave.MIN_LIBRARY_RATE_PER_DAY};
 
 # Weights of the popularity score: log10(rate + 1) and log10(total + 1).
 public const float RATE_WEIGHT = ${popularity.RATE_WEIGHT};
@@ -321,7 +322,7 @@ for (const key of Object.keys(miMapping.MI_MAPPING).sort()) {
 // ---- Write ------------------------------------------------------------------------------
 
 const write = (rel, text) => {
-  const file = path.join(__dirname, '..', rel);
+  const file = path.join(root, rel);
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, text);
   console.log(`wrote ${rel}`);

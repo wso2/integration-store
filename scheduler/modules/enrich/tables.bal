@@ -550,8 +550,8 @@ public final readonly & map<boolean> HIDDEN_PACKAGES_LOWER = {
 };
 
 # Minimum downloads per day to take a turn in the Area rounds; libraries need more.
-public const decimal MIN_RATE_PER_DAY = 5.0;
-public const decimal MIN_LIBRARY_RATE_PER_DAY = 25.0;
+public const float MIN_RATE_PER_DAY = 5;
+public const float MIN_LIBRARY_RATE_PER_DAY = 25;
 
 # Weights of the popularity score: log10(rate + 1) and log10(total + 1).
 public const float RATE_WEIGHT = 0.7;

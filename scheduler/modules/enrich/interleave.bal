@@ -48,7 +48,7 @@ type AreaEntry record {|
 # + minLibraryRate - the floor for libraries
 # + return - positions in `items`, in the interleaved order; every position appears once
 public isolated function interleaveByArea(InterleaveItem[] items, boolean applyFloor = true,
-        float minRate = <float>MIN_RATE_PER_DAY, float minLibraryRate = <float>MIN_LIBRARY_RATE_PER_DAY)
+        float minRate = MIN_RATE_PER_DAY, float minLibraryRate = MIN_LIBRARY_RATE_PER_DAY)
         returns int[] {
     map<AreaEntry[]> groups = {};
     int[] tail = [];
