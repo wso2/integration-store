@@ -86,6 +86,25 @@ const mapOfStrings = (obj) =>
     .join(',\n') +
   '\n}';
 
+if (TYPE_ORDER.Library === undefined) throw new Error('TYPE_ORDER has no Library rank');
+
+// Wrap limit of the generated Ballerina code.
+const MAX_LINE = 120;
+
+/** A list literal, on one line if it fits after a short key, else one element per line. */
+const list = (values, indent) => {
+  const oneLine = `[${values.map(q).join(', ')}]`;
+  if (indent.length + 'componentIds: '.length + oneLine.length <= MAX_LINE) return oneLine;
+  return `[\n${values.map((v) => `${indent}    ${q(v)}`).join(',\n')}\n${indent}]`;
+};
+
+const mappingEntry = (key, ids) => {
+  const oneLine = `    ${q(key)}: [${ids.map(q).join(', ')}]`;
+  // The entry is followed by a comma, hence the strict comparison.
+  if (oneLine.length < MAX_LINE) return oneLine;
+  return `    ${q(key)}: [\n${ids.map((id) => `        ${q(id)}`).join(',\n')}\n    ]`;
+};
+
 const bal = `// Copyright (c) 2026 WSO2 LLC. (http://www.wso2.com) All Rights Reserved.
 //
 // WSO2 LLC. licenses this file to you under the Apache License,
@@ -106,6 +125,7 @@ const bal = `// Copyright (c) 2026 WSO2 LLC. (http://www.wso2.com) All Rights Re
 // Re-run:  node tools/gen-tables.js
 // Sources: store/src/lib/connector-utils/connector-utils.ts, store/src/lib/mi-connector/mi-mapping.ts,
 //          store/src/lib/mi-connector/mi-only.ts, store/src/lib/priority-catalogue/area-interleave.js,
+//          store/src/lib/priority-catalogue/popularity-score.js,
 //          store/src/lib/connector-utils/hidden-packages.json, deprecated-packages.json
 
 # Full package name (without org) to display name; highest priority in display-name resolution.
@@ -117,31 +137,29 @@ public final readonly & map<string> CAPITALIZATION_DICTIONARY = ${mapOfStrings(C
 # Lower-case "org/name" to the MI component ids that belong to it; the first id is the default.
 public final readonly & map<string[]> MI_MAPPING = {
 ${sortedEntries(miMapping.MI_MAPPING)
-  .map(([k, v]) => `    ${q(k)}: [${v.map(q).join(', ')}]`)
+  .map(([k, v]) => mappingEntry(k, v))
   .join(',\n')}
 };
 
 # Org used for MI connectors that have no Ballerina package.
 public const string MI_ONLY_ORG = ${q(miOnly.MI_ONLY_ORG)};
 
-public type MiOnlyConnector record {|
-    string id;
-    string name;
-    string summary;
-    string[] componentIds;
-|};
-
+# MI connectors that have no Ballerina package, in the frontend's order.
 public final readonly & MiOnlyConnector[] MI_ONLY_CONNECTORS = [
 ${miOnly.MI_ONLY_CONNECTORS.map(
-  (c) =>
-    `    {id: ${q(c.id)}, name: ${q(c.name)}, summary: ${q(c.summary)}, componentIds: [${c.componentIds
-      .map(q)
-      .join(', ')}]}`
+  (c) => `    {
+        id: ${q(c.id)},
+        name: ${q(c.name)},
+        summary: ${q(c.summary)},
+        componentIds: ${list(c.componentIds, '        ')}
+    }`
 ).join(',\n')}
 ];
 
 # Order the Areas are visited in each round of the default "Most Popular" view.
-public final readonly & string[] AREA_ORDER = [${interleave.AREA_ORDER.map(q).join(', ')}];
+public final readonly & string[] AREA_ORDER = [
+${interleave.AREA_ORDER.map((area) => `    ${q(area)}`).join(',\n')}
+];
 
 # Renamed Area tags that count as a listed Area.
 public final readonly & map<string> AREA_ALIASES = ${mapOfStrings(AREA_ALIASES)};
@@ -150,6 +168,9 @@ public final readonly & map<string> AREA_ALIASES = ${mapOfStrings(AREA_ALIASES)}
 public final readonly & map<int> TYPE_ORDER = {${Object.entries(TYPE_ORDER)
   .map(([k, v]) => `${q(k)}: ${v}`)
   .join(', ')}};
+
+# Rank of a library inside an Area; libraries also have their own popularity floor.
+public const int LIBRARY_TYPE_RANK = ${TYPE_ORDER.Library};
 
 # Rank inside an Area of a package whose type is not in TYPE_ORDER.
 public const int OTHER_TYPE_RANK = ${OTHER_TYPE_RANK};
@@ -163,12 +184,16 @@ ${[...new Set([...utils.HIDDEN_PACKAGES].map((e) => e.toLowerCase()))]
   .join(',\n')}
 };
 
-# Minimum downloads per day to take a turn in the Area rounds; libraries need more.
+# Minimum downloads per day for a package to take a turn in the Area rounds.
 public const float MIN_RATE_PER_DAY = ${interleave.MIN_RATE_PER_DAY};
+
+# Minimum downloads per day for a library to take a turn in the Area rounds.
 public const float MIN_LIBRARY_RATE_PER_DAY = ${interleave.MIN_LIBRARY_RATE_PER_DAY};
 
-# Weights of the popularity score: log10(rate + 1) and log10(total + 1).
+# Weight of log10(download rate + 1) in the popularity score.
 public const float RATE_WEIGHT = ${popularity.RATE_WEIGHT};
+
+# Weight of log10(lifetime downloads + 1) in the popularity score.
 public const float TOTAL_WEIGHT = ${popularity.TOTAL_WEIGHT};
 `;
 

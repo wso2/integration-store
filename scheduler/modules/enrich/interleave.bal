@@ -52,13 +52,12 @@ public isolated function interleaveByArea(InterleaveItem[] items, boolean applyF
         returns int[] {
     map<AreaEntry[]> groups = {};
     int[] tail = [];
-    int? libraryRank = TYPE_ORDER["Library"];
 
     foreach int index in 0 ..< items.length() {
         InterleaveItem item = items[index];
         string? area = areaOf(item.keywords);
         int typeRank = typeRankOf(item.keywords);
-        float floor = typeRank == libraryRank ? minLibraryRate : minRate;
+        float floor = typeRank == LIBRARY_TYPE_RANK ? minLibraryRate : minRate;
         float rate = item.rate ?: 0.0;
         boolean belowFloor = applyFloor && !(rate >= floor);
         if area is () || belowFloor {
