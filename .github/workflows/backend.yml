@@ -65,7 +65,7 @@ jobs:
           node-version: '18'
           cache: 'npm'
           cache-dependency-path: store/package-lock.json
-      - run: npm ci
+      - run: npm ci --ignore-scripts
         working-directory: store
       - run: node tools/gen-tables.js
       - run: git diff --exit-code -- scheduler/modules/enrich/tables.bal scheduler/tests/resources/golden.json
