@@ -428,9 +428,15 @@ const DISPLAY_NAME_OVERRIDES: Record<string, string> = {
 // for up to SITEMAP_CACHE_TTL.
 const SITEMAP_CACHE_KEY = 'connector_docs_sitemap_v4';
 const SITEMAP_CACHE_TTL = 6 * 60 * 60 * 1000; // 6 hours
+// The docs site is served from the same host as the store (choreolabs.com), so its sitemap is
+// read from there first. The wso2.com addresses answer with a redirect to choreolabs.com that
+// carries no CORS headers, so a browser on choreolabs.com blocks the request and the store
+// ends up with no documentation links at all.
+const DOCS_SITE_BASE = 'https://choreolabs.com/integration-platform/docs';
 // The new docs site publishes its sitemap under /connectors; the previous site published
 // one at the docs root. Tried in this order so the store works on either side of the cutover.
 const DOCS_SITEMAP_URLS = [
+  `${DOCS_SITE_BASE}/connectors/sitemap.xml`,
   `${DOCS_BASE.replace('/catalog', '')}/sitemap.xml`,
   `${DOCS_BASE.replace('/connectors/catalog', '')}/sitemap.xml`,
 ];
@@ -451,7 +457,7 @@ async function fetchDocsSitemap(): Promise<string> {
       /* try the next location */
     }
   }
-  throw new Error('docs sitemap is unavailable');
+  throw new Error(`docs sitemap is unavailable (tried ${DOCS_SITEMAP_URLS.join(', ')})`);
 }
 
 interface SitemapCache {
@@ -567,7 +573,10 @@ export function getConnectorDocsUrlMap(): Promise<Map<string, string>> {
 
   // Reset on failure so the next call retries; store the wrapped promise itself so
   // concurrent callers hitting the guard above also receive the empty-map fallback.
-  sitemapPromise = fetchPromise.catch((_e) => {
+  sitemapPromise = fetchPromise.catch((e) => {
+    // An empty map makes every connector link to Ballerina Central, the same as a connector
+    // with no documentation, so say why instead of failing silently.
+    console.warn('Connector documentation links are unavailable:', e);
     sitemapPromise = null;
     return new Map<string, string>();
   });
