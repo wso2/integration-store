@@ -29,14 +29,6 @@ import 'lightgallery/css/lightgallery.css';
 import 'lightgallery/css/lg-zoom.css';
 import 'lightgallery/css/lg-thumbnail.css';
 
-declare global {
-  interface Window {
-    configs?: {
-      lightGalleryKey?: string;
-    };
-  }
-}
-
 interface MarkdownContentProps {
   content: string;
   /** Unused: colours now come from the theme. Kept so existing callers still compile. */

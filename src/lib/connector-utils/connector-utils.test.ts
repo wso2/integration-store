@@ -660,6 +660,11 @@ describe('connector-utils', () => {
       mockFetch.mockReset();
       Object.keys(sitemapStorageStore).forEach((key) => delete sitemapStorageStore[key]);
       __resetSitemapCacheForTests();
+      window.configs = undefined;
+    });
+
+    afterAll(() => {
+      window.configs = undefined;
     });
 
     it('should discover a bare package-root overview page for a Built-in module (see #2554)', async () => {
@@ -748,6 +753,71 @@ describe('connector-utils', () => {
         'connector_docs_sitemap_v5',
         expect.stringContaining('alfresco')
       );
+    });
+
+    it('reads the guide sitemap from window.configs.docsGuideSitemapUrl when it is set', async () => {
+      const configured = 'https://docs.example.com/integration/6.0.0/sitemap.xml';
+      window.configs = { docsGuideSitemapUrl: configured };
+      routeFetch({ [configured]: ok(guideSitemap), [legacySitemapUrl]: ok(legacySitemap) });
+
+      const docsUrlMap = await getConnectorDocsUrlMap();
+
+      expect(mockFetch).toHaveBeenCalledWith(configured);
+      expect(mockFetch).not.toHaveBeenCalledWith(guideSitemapUrl);
+      expect(docsUrlMap.get('alfresco')).toBe(`${guide}/storage-file/alfresco/connector-overview/`);
+    });
+
+    it.each(['not a url', 'javascript:alert(1)', 42])(
+      'ignores a configured sitemap that is not an http(s) URL (%p), with a warning',
+      async (value) => {
+        const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+        window.configs = { docsGuideSitemapUrl: value as unknown as string };
+        routeFetch({ [guideSitemapUrl]: ok(guideSitemap), [legacySitemapUrl]: ok(legacySitemap) });
+
+        const docsUrlMap = await getConnectorDocsUrlMap();
+
+        expect(mockFetch).toHaveBeenCalledWith(guideSitemapUrl);
+        expect(docsUrlMap.get('alfresco')).toBe(
+          `${guide}/storage-file/alfresco/connector-overview/`
+        );
+        expect(warn).toHaveBeenCalledTimes(1);
+        warn.mockRestore();
+      }
+    );
+
+    it('reuses a fresh cached map built from the same guide sitemap', async () => {
+      // The project's jest config resets mock implementations before every test.
+      sitemapStorageMock.getItem.mockImplementation(
+        (key: string) => sitemapStorageStore[key] ?? null
+      );
+      sitemapStorageStore['connector_docs_sitemap_v5'] = JSON.stringify({
+        entries: [['cached', 'https://docs.example.com/cached']],
+        timestamp: Date.now(),
+        source: guideSitemapUrl,
+      });
+
+      const docsUrlMap = await getConnectorDocsUrlMap();
+
+      expect(mockFetch).not.toHaveBeenCalled();
+      expect(docsUrlMap.get('cached')).toBe('https://docs.example.com/cached');
+    });
+
+    it('ignores a cached map that was built from a different guide sitemap', async () => {
+      // The project's jest config resets mock implementations before every test.
+      sitemapStorageMock.getItem.mockImplementation(
+        (key: string) => sitemapStorageStore[key] ?? null
+      );
+      sitemapStorageStore['connector_docs_sitemap_v5'] = JSON.stringify({
+        entries: [['stale', 'https://docs.example.com/stale']],
+        timestamp: Date.now(),
+        source: 'https://docs.example.com/integration/4.0.0/sitemap.xml',
+      });
+      routeFetch({ [guideSitemapUrl]: ok(guideSitemap), [legacySitemapUrl]: ok(legacySitemap) });
+
+      const docsUrlMap = await getConnectorDocsUrlMap();
+
+      expect(docsUrlMap.has('stale')).toBe(false);
+      expect(docsUrlMap.get('alfresco')).toBe(`${guide}/storage-file/alfresco/connector-overview/`);
     });
 
     it('uses the previous docs site alone, without caching, when the guide sitemap is blocked', async () => {

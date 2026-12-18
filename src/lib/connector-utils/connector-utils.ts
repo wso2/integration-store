@@ -428,10 +428,37 @@ const DISPLAY_NAME_OVERRIDES: Record<string, string> = {
 const SITEMAP_CACHE_KEY = 'connector_docs_sitemap_v5';
 const SITEMAP_CACHE_TTL = 6 * 60 * 60 * 1000; // 6 hours
 // Connector links point at the new documentation guide, which is versioned. It only exists for
-// 5.0.0 so far (5.1.0 and a `latest` alias are not published yet). Once the site publishes
-// `latest`, set this to 'latest' so the links follow the newest release.
-const DOCS_GUIDE_VERSION = '5.0.0';
-const DOCS_GUIDE_SITEMAP_URL = `https://choreolabs.com/documentation/integration/${DOCS_GUIDE_VERSION}/sitemap.xml`;
+// 5.0.0 so far (5.1.0 and a `latest` alias are not published yet), so that is the default.
+// A deployment can point at another release, or another site, by setting `docsGuideSitemapUrl`
+// in public/config.js (see config.example.js), for example the .../latest/sitemap.xml address once
+// the site publishes it. No code change is needed for that; a change in the shape of the page
+// paths (.../connectors/catalog/{category}/{package}/...) still is.
+export const DEFAULT_DOCS_GUIDE_SITEMAP_URL =
+  'https://choreolabs.com/documentation/integration/5.0.0/sitemap.xml';
+
+/**
+ * The sitemap of the connector documentation guide: `window.configs.docsGuideSitemapUrl` when it
+ * is an http(s) URL, otherwise the default. An invalid value is ignored with a warning rather
+ * than leaving every connector without a documentation link.
+ */
+export function getDocsGuideSitemapUrl(): string {
+  const raw: unknown = window.configs?.docsGuideSitemapUrl;
+  if (raw === undefined || raw === null || raw === '') return DEFAULT_DOCS_GUIDE_SITEMAP_URL;
+  if (typeof raw === 'string') {
+    const configured = raw.trim();
+    try {
+      const { protocol } = new URL(configured);
+      if (protocol === 'https:' || protocol === 'http:') return configured;
+    } catch {
+      /* not a URL */
+    }
+  }
+  console.warn(
+    'Ignoring docsGuideSitemapUrl in config.js: it is not an http(s) URL. Using the default:',
+    DEFAULT_DOCS_GUIDE_SITEMAP_URL
+  );
+  return DEFAULT_DOCS_GUIDE_SITEMAP_URL;
+}
 // The guide does not cover every connector yet. A connector it does not list keeps linking to the
 // previous docs site until its pages are added to the guide. Remove this list, and the merge in
 // getConnectorDocsUrlMap, once the guide is complete.
@@ -469,6 +496,8 @@ async function fetchDocsSitemap(urls: string[]): Promise<string> {
 interface SitemapCache {
   entries: [string, string][];
   timestamp: number;
+  /** The guide sitemap the map was built from; a different configured URL ignores the cache. */
+  source?: string;
 }
 
 const STANDARD_SUBPAGES = new Set([
@@ -547,7 +576,7 @@ function docsUrlsFromSitemap(xml: string): Map<string, string> {
 
 /**
  * Returns a map of package name -> documentation URL. A connector the new documentation guide
- * lists links to the guide (version DOCS_GUIDE_VERSION); one it does not list yet keeps its link
+ * lists links to the guide (see getDocsGuideSitemapUrl); one it does not list yet keeps its link
  * to the previous docs site. The map is cached in localStorage for 6 hours once the guide
  * sitemap has loaded. Without it (for example on localhost, where the guide sitemap is blocked by
  * CORS) the map holds the previous site's links only and is not cached, so the next call
@@ -557,11 +586,12 @@ export function getConnectorDocsUrlMap(): Promise<Map<string, string>> {
   if (sitemapPromise) return sitemapPromise;
 
   const fetchPromise = (async (): Promise<Map<string, string>> => {
+    const guideSitemapUrl = getDocsGuideSitemapUrl();
     try {
       const cached = localStorage.getItem(SITEMAP_CACHE_KEY);
       if (cached) {
-        const { entries, timestamp }: SitemapCache = JSON.parse(cached);
-        if (Date.now() - timestamp < SITEMAP_CACHE_TTL) {
+        const { entries, timestamp, source }: SitemapCache = JSON.parse(cached);
+        if (source === guideSitemapUrl && Date.now() - timestamp < SITEMAP_CACHE_TTL) {
           return new Map(entries);
         }
       }
@@ -570,7 +600,7 @@ export function getConnectorDocsUrlMap(): Promise<Map<string, string>> {
     }
 
     const [guide, legacy] = await Promise.allSettled([
-      fetchDocsSitemap([DOCS_GUIDE_SITEMAP_URL]),
+      fetchDocsSitemap([guideSitemapUrl]),
       fetchDocsSitemap(LEGACY_DOCS_SITEMAP_URLS),
     ]);
     // Let the error propagate so the outer .catch() can reset sitemapPromise and allow a retry
@@ -589,7 +619,11 @@ export function getConnectorDocsUrlMap(): Promise<Map<string, string>> {
       try {
         localStorage.setItem(
           SITEMAP_CACHE_KEY,
-          JSON.stringify({ entries: Array.from(docsUrlMap.entries()), timestamp: Date.now() })
+          JSON.stringify({
+            entries: Array.from(docsUrlMap.entries()),
+            timestamp: Date.now(),
+            source: guideSitemapUrl,
+          })
         );
       } catch {
         /* localStorage unavailable or full */
