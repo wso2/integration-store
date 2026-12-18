@@ -223,6 +223,15 @@ describe('stripBallerinaMentions', () => {
       expect(stripBallerinaMentions(table)).toBe(table);
     });
 
+    it('keeps a table row that holds inline code, with the code intact (the mcp package)', () => {
+      const table =
+        'This package provides MCP clients and servers. It has two modules:\n\n' +
+        '| Module | Import | Protocol |\n| --- | --- | --- |\n' +
+        '| `ballerina/mcp.v2`, the v2 module | `import ballerina/mcp.v2 as mcpv2;` | MCP `2026-07-28` |\n' +
+        '| `ballerina/mcp`, the 1.x API | `import ballerina/mcp;` | Through `2025-11-25` |';
+      expect(stripBallerinaMentions(table)).toBe(table);
+    });
+
     it('does not mangle "Ballerina Central" or "Swan Lake"', () => {
       const text = 'Published on Ballerina Central. Needs Ballerina Swan Lake.';
       expect(stripBallerinaMentions(text)).toBe(text);
