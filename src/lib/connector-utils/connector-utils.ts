@@ -422,32 +422,38 @@ const DISPLAY_NAME_OVERRIDES: Record<string, string> = {
   'wso2.icp': 'WSO2 ICP',
 };
 
-// Bumped to v4 for the new docs site (new sitemap location, changed page slugs): earlier
-// versions invalidated caches populated before the bare package-root URL fix (see
-// pickOverviewUrl). Without a bump, users who visited recently would keep the old map
-// for up to SITEMAP_CACHE_TTL.
-const SITEMAP_CACHE_KEY = 'connector_docs_sitemap_v4';
+// Bumped to v5 when the links moved to the new, versioned documentation guide and the map began
+// merging two sites: a map cached under v4 only knows the previous docs site. Without a bump,
+// users who visited recently would keep it for up to SITEMAP_CACHE_TTL.
+const SITEMAP_CACHE_KEY = 'connector_docs_sitemap_v5';
 const SITEMAP_CACHE_TTL = 6 * 60 * 60 * 1000; // 6 hours
-// The docs site is served from the same host as the store (choreolabs.com), so its sitemap is
-// read from there first. The wso2.com addresses answer with a redirect to choreolabs.com that
-// carries no CORS headers, so a browser on choreolabs.com blocks the request and the store
-// ends up with no documentation links at all.
-const DOCS_SITE_BASE = 'https://choreolabs.com/integration-platform/docs';
-// The new docs site publishes its sitemap under /connectors; the previous site published
-// one at the docs root. Tried in this order so the store works on either side of the cutover.
-const DOCS_SITEMAP_URLS = [
-  `${DOCS_SITE_BASE}/connectors/sitemap.xml`,
+// Connector links point at the new documentation guide, which is versioned. It only exists for
+// 5.0.0 so far (5.1.0 and a `latest` alias are not published yet). Once the site publishes
+// `latest`, set this to 'latest' so the links follow the newest release.
+const DOCS_GUIDE_VERSION = '5.0.0';
+const DOCS_GUIDE_SITEMAP_URL = `https://choreolabs.com/documentation/integration/${DOCS_GUIDE_VERSION}/sitemap.xml`;
+// The guide does not cover every connector yet. A connector it does not list keeps linking to the
+// previous docs site until its pages are added to the guide. Remove this list, and the merge in
+// getConnectorDocsUrlMap, once the guide is complete.
+// The previous docs site is served from the same host as the store (choreolabs.com), so its
+// sitemap is read from there first. The wso2.com addresses answer with a redirect to
+// choreolabs.com that carries no CORS headers, so a browser on choreolabs.com blocks the request.
+const LEGACY_DOCS_SITE_BASE = 'https://choreolabs.com/integration-platform/docs';
+// The previous site publishes its sitemap under /connectors; an older one published it at the
+// docs root. Tried in this order so the store works on either side of the cutover.
+const LEGACY_DOCS_SITEMAP_URLS = [
+  `${LEGACY_DOCS_SITE_BASE}/connectors/sitemap.xml`,
   `${DOCS_BASE.replace('/catalog', '')}/sitemap.xml`,
   `${DOCS_BASE.replace('/connectors/catalog', '')}/sitemap.xml`,
 ];
 
 /**
- * Fetches the first docs sitemap that answers with a success status and lists at least one
+ * Fetches the first of `urls` that answers with a success status and lists at least one
  * connector catalog URL (a 200 page with none, e.g. an HTML fallback, is skipped); throws if
  * no location qualifies.
  */
-async function fetchDocsSitemap(): Promise<string> {
-  for (const url of DOCS_SITEMAP_URLS) {
+async function fetchDocsSitemap(urls: string[]): Promise<string> {
+  for (const url of urls) {
     try {
       const response = await fetch(url);
       if (!response.ok) continue;
@@ -457,7 +463,7 @@ async function fetchDocsSitemap(): Promise<string> {
       /* try the next location */
     }
   }
-  throw new Error(`docs sitemap is unavailable (tried ${DOCS_SITEMAP_URLS.join(', ')})`);
+  throw new Error(`docs sitemap is unavailable (tried ${urls.join(', ')})`);
 }
 
 interface SitemapCache {
@@ -510,15 +516,42 @@ export function __resetSitemapCacheForTests(): void {
 }
 
 /**
- * Returns a map of package name -> documentation URL, built by parsing every
- * .../connectors/catalog/{category}/{packageName}/{slug} URL in the docs sitemap.
- * The package-name folder is the stable, load-bearing part of the URL; the trailing
- * slug is whatever the docs team names the page and can change per-connector or over
- * time, so it's never assumed or pattern-matched — only read back from the sitemap
- * itself (see pickOverviewUrl). This means newly published connectors are picked up
- * automatically with no code change, even if the docs site's slug convention shifts.
- * Result is cached in localStorage for 6 hours. Falls back to an empty map on
- * network failure or CORS error.
+ * Reads every .../connectors/catalog/{category}/{packageName}/{slug} URL in one docs sitemap and
+ * returns a map of package name -> documentation URL. The package-name folder is the stable,
+ * load-bearing part of the URL; the trailing slug is whatever the docs team names the page and
+ * can change per-connector or over time, so it's never assumed or pattern-matched — only read
+ * back from the sitemap itself (see pickOverviewUrl). This means newly published connectors are
+ * picked up automatically with no code change, even if the docs site's slug convention shifts.
+ */
+function docsUrlsFromSitemap(xml: string): Map<string, string> {
+  const urlsByPackage = new Map<string, string[]>();
+  // The rest of the path after the package name is optional, so a bare
+  // .../catalog/{category}/{packageName} URL is captured too — see pickOverviewUrl. It may
+  // be more than one segment (e.g. twilio/4.0.x/overview), so the whole path is kept.
+  const regex = /https:\/\/[^\s<]*\/connectors\/catalog\/[^/<]+\/([^/<]+)(?:\/[^<\s]+)?/g;
+  let match;
+  while ((match = regex.exec(xml)) !== null) {
+    const [url, packageName] = match;
+    const urls = urlsByPackage.get(packageName) ?? [];
+    urls.push(url);
+    urlsByPackage.set(packageName, urls);
+  }
+
+  const docsUrlMap = new Map<string, string>();
+  for (const [packageName, urls] of urlsByPackage) {
+    const overviewUrl = pickOverviewUrl(urls, packageName);
+    if (overviewUrl) docsUrlMap.set(packageName, overviewUrl);
+  }
+  return docsUrlMap;
+}
+
+/**
+ * Returns a map of package name -> documentation URL. A connector the new documentation guide
+ * lists links to the guide (version DOCS_GUIDE_VERSION); one it does not list yet keeps its link
+ * to the previous docs site. The map is cached in localStorage for 6 hours once the guide
+ * sitemap has loaded. Without it (for example on localhost, where the guide sitemap is blocked by
+ * CORS) the map holds the previous site's links only and is not cached, so the next call
+ * retries. Falls back to an empty map when neither sitemap can be loaded.
  */
 export function getConnectorDocsUrlMap(): Promise<Map<string, string>> {
   if (sitemapPromise) return sitemapPromise;
@@ -536,36 +569,36 @@ export function getConnectorDocsUrlMap(): Promise<Map<string, string>> {
       /* localStorage unavailable */
     }
 
-    // Let network/parse errors propagate so the outer .catch() can reset
-    // sitemapPromise and allow a retry on the next call.
-    const xml = await fetchDocsSitemap();
-
-    const urlsByPackage = new Map<string, string[]>();
-    // The rest of the path after the package name is optional, so a bare
-    // .../catalog/{category}/{packageName} URL is captured too — see pickOverviewUrl. It may
-    // be more than one segment (e.g. twilio/4.0.x/overview), so the whole path is kept.
-    const regex = /https:\/\/[^\s<]*\/connectors\/catalog\/[^/<]+\/([^/<]+)(?:\/[^<\s]+)?/g;
-    let match;
-    while ((match = regex.exec(xml)) !== null) {
-      const [url, packageName] = match;
-      const urls = urlsByPackage.get(packageName) ?? [];
-      urls.push(url);
-      urlsByPackage.set(packageName, urls);
+    const [guide, legacy] = await Promise.allSettled([
+      fetchDocsSitemap([DOCS_GUIDE_SITEMAP_URL]),
+      fetchDocsSitemap(LEGACY_DOCS_SITEMAP_URLS),
+    ]);
+    // Let the error propagate so the outer .catch() can reset sitemapPromise and allow a retry
+    // on the next call.
+    if (guide.status === 'rejected' && legacy.status === 'rejected') {
+      throw new Error(`${String(guide.reason)}; ${String(legacy.reason)}`);
     }
 
     const docsUrlMap = new Map<string, string>();
-    for (const [packageName, urls] of urlsByPackage) {
-      const overviewUrl = pickOverviewUrl(urls, packageName);
-      if (overviewUrl) docsUrlMap.set(packageName, overviewUrl);
+    if (legacy.status === 'fulfilled') {
+      docsUrlsFromSitemap(legacy.value).forEach((url, name) => docsUrlMap.set(name, url));
     }
-
-    try {
-      localStorage.setItem(
-        SITEMAP_CACHE_KEY,
-        JSON.stringify({ entries: Array.from(docsUrlMap.entries()), timestamp: Date.now() })
+    if (guide.status === 'fulfilled') {
+      // The guide wins over the previous site for any connector both list.
+      docsUrlsFromSitemap(guide.value).forEach((url, name) => docsUrlMap.set(name, url));
+      try {
+        localStorage.setItem(
+          SITEMAP_CACHE_KEY,
+          JSON.stringify({ entries: Array.from(docsUrlMap.entries()), timestamp: Date.now() })
+        );
+      } catch {
+        /* localStorage unavailable or full */
+      }
+    } else {
+      console.warn(
+        'The documentation guide sitemap could not be loaded; linking to the previous docs site only:',
+        guide.reason
       );
-    } catch {
-      /* localStorage unavailable or full */
     }
 
     return docsUrlMap;
