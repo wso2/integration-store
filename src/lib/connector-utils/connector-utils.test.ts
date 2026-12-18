@@ -840,6 +840,26 @@ describe('connector-utils', () => {
 
       expect(docsUrlMap.get('alfresco')).toBe(`${guide}/storage-file/alfresco/connector-overview/`);
       expect(docsUrlMap.has('twilio')).toBe(false);
+      // A guide-only map must not be cached: it would hide the previous site's connectors for
+      // the whole cache lifetime even after that site recovers.
+      expect(sitemapStorageMock.setItem).not.toHaveBeenCalled();
+    });
+
+    it('reads a sitemap served over http, with http catalog URLs', async () => {
+      const httpSitemapUrl = 'http://localhost:4000/integration/sitemap.xml';
+      const httpGuide = 'http://localhost:4000/integration/connectors/catalog';
+      window.configs = { docsGuideSitemapUrl: httpSitemapUrl };
+      routeFetch({
+        [httpSitemapUrl]: ok(
+          `<urlset><url><loc>${httpGuide}/storage-file/alfresco/connector-overview/</loc></url></urlset>`
+        ),
+      });
+
+      const docsUrlMap = await getConnectorDocsUrlMap();
+
+      expect(docsUrlMap.get('alfresco')).toBe(
+        `${httpGuide}/storage-file/alfresco/connector-overview/`
+      );
     });
 
     it('tries the other previous-site locations when a request is blocked, as a CORS failure is', async () => {

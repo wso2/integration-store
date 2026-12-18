@@ -485,7 +485,7 @@ async function fetchDocsSitemap(urls: string[]): Promise<string> {
       const response = await fetch(url);
       if (!response.ok) continue;
       const xml = await response.text();
-      if (/https:\/\/[^\s<]*\/connectors\/catalog\/[^/<]+\/[^/<\s]+/.test(xml)) return xml;
+      if (/https?:\/\/[^\s<]*\/connectors\/catalog\/[^/<]+\/[^/<\s]+/.test(xml)) return xml;
     } catch {
       /* try the next location */
     }
@@ -557,7 +557,7 @@ function docsUrlsFromSitemap(xml: string): Map<string, string> {
   // The rest of the path after the package name is optional, so a bare
   // .../catalog/{category}/{packageName} URL is captured too — see pickOverviewUrl. It may
   // be more than one segment (e.g. twilio/4.0.x/overview), so the whole path is kept.
-  const regex = /https:\/\/[^\s<]*\/connectors\/catalog\/[^/<]+\/([^/<]+)(?:\/[^<\s]+)?/g;
+  const regex = /https?:\/\/[^\s<]*\/connectors\/catalog\/[^/<]+\/([^/<]+)(?:\/[^<\s]+)?/g;
   let match;
   while ((match = regex.exec(xml)) !== null) {
     const [url, packageName] = match;
@@ -577,10 +577,10 @@ function docsUrlsFromSitemap(xml: string): Map<string, string> {
 /**
  * Returns a map of package name -> documentation URL. A connector the new documentation guide
  * lists links to the guide (see getDocsGuideSitemapUrl); one it does not list yet keeps its link
- * to the previous docs site. The map is cached in localStorage for 6 hours once the guide
- * sitemap has loaded. Without it (for example on localhost, where the guide sitemap is blocked by
- * CORS) the map holds the previous site's links only and is not cached, so the next call
- * retries. Falls back to an empty map when neither sitemap can be loaded.
+ * to the previous docs site. The map is cached in localStorage for 6 hours once both sitemaps
+ * have loaded. When only one has (for example on localhost, where the guide sitemap is blocked by
+ * CORS) the map holds that site's links only and is not cached, so a reload retries. Falls back
+ * to an empty map when neither sitemap can be loaded.
  */
 export function getConnectorDocsUrlMap(): Promise<Map<string, string>> {
   if (sitemapPromise) return sitemapPromise;
@@ -616,6 +616,16 @@ export function getConnectorDocsUrlMap(): Promise<Map<string, string>> {
     if (guide.status === 'fulfilled') {
       // The guide wins over the previous site for any connector both list.
       docsUrlsFromSitemap(guide.value).forEach((url, name) => docsUrlMap.set(name, url));
+    } else {
+      console.warn(
+        'The documentation guide sitemap could not be loaded; linking to the previous docs site only:',
+        guide.reason
+      );
+    }
+
+    // Cache only a complete map. One built from a single source would hide the other source's
+    // connectors for the whole cache lifetime, even after that source recovers.
+    if (guide.status === 'fulfilled' && legacy.status === 'fulfilled') {
       try {
         localStorage.setItem(
           SITEMAP_CACHE_KEY,
@@ -628,11 +638,6 @@ export function getConnectorDocsUrlMap(): Promise<Map<string, string>> {
       } catch {
         /* localStorage unavailable or full */
       }
-    } else {
-      console.warn(
-        'The documentation guide sitemap could not be loaded; linking to the previous docs site only:',
-        guide.reason
-      );
     }
 
     return docsUrlMap;
