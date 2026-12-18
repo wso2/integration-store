@@ -232,6 +232,11 @@ describe('stripBallerinaMentions', () => {
       expect(stripBallerinaMentions(table)).toBe(table);
     });
 
+    it('is not confused by text that already looks like a placeholder', () => {
+      const text = 'Use `ballerina/mcp \uE00099\uE001` and `\uE0000\uE001 x`.';
+      expect(stripBallerinaMentions(text)).toBe('Use `ballerina/mcp 99` and `0 x`.');
+    });
+
     it('does not mangle "Ballerina Central" or "Swan Lake"', () => {
       const text = 'Published on Ballerina Central. Needs Ballerina Swan Lake.';
       expect(stripBallerinaMentions(text)).toBe(text);

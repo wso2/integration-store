@@ -416,10 +416,14 @@ export function analyzeBallerinaMentions(
 
   // 1. rewrite links and identifiers on the raw text (fenced code set aside)
   const fences: string[] = [];
-  const withoutFences = input.replace(/```[\s\S]*?```/g, (m: string) => {
-    fences.push(m);
-    return `\uE002${fences.length - 1}\uE003`;
-  });
+  // The placeholders are private-use characters. Drop any already in the text so a placeholder
+  // can never be mistaken for original text, and restore() can resolve nested ones safely.
+  const withoutFences = input
+    .replace(/[\uE000-\uE003]/g, '')
+    .replace(/```[\s\S]*?```/g, (m: string) => {
+      fences.push(m);
+      return `\uE002${fences.length - 1}\uE003`;
+    });
   const pre = applyRules(withoutFences, PRE_RULES, [], disabled, result.removed);
 
   // 2. protect, drop language-only sentences, rewrite phrases
