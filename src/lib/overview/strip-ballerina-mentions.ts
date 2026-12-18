@@ -292,8 +292,19 @@ function maskProtected(text: string): { masked: string; store: string[] } {
   return { masked, store };
 }
 
-const restore = (text: string, store: string[]): string =>
-  text.replace(TOKEN_RE, (_m: string, i: string) => store[Number(i)]);
+// A stored span can itself hold tokens: a table row is masked after the `code` spans inside it,
+// so its stored text has their tokens in it. Restore until none is left, otherwise those tokens
+// stay in the text and show as bare numbers. Each pass resolves one level of nesting, and a
+// token only refers to an earlier store entry, so this ends.
+const restore = (text: string, store: string[]): string => {
+  let out = text;
+  for (let i = 0; i < 5 && TOKEN_RE.test(out); i++) {
+    TOKEN_RE.lastIndex = 0;
+    out = out.replace(TOKEN_RE, (_m: string, n: string) => store[Number(n)] ?? '');
+  }
+  TOKEN_RE.lastIndex = 0;
+  return out;
+};
 
 const contextAround = (str: string, index: number, length: number, store: string[]): string =>
   restore(str.slice(Math.max(0, index - 40), index + length + 40), store)
@@ -405,10 +416,14 @@ export function analyzeBallerinaMentions(
 
   // 1. rewrite links and identifiers on the raw text (fenced code set aside)
   const fences: string[] = [];
-  const withoutFences = input.replace(/```[\s\S]*?```/g, (m: string) => {
-    fences.push(m);
-    return `\uE002${fences.length - 1}\uE003`;
-  });
+  // The placeholders are private-use characters. Drop any already in the text so a placeholder
+  // can never be mistaken for original text, and restore() can resolve nested ones safely.
+  const withoutFences = input
+    .replace(/[\uE000-\uE003]/g, '')
+    .replace(/```[\s\S]*?```/g, (m: string) => {
+      fences.push(m);
+      return `\uE002${fences.length - 1}\uE003`;
+    });
   const pre = applyRules(withoutFences, PRE_RULES, [], disabled, result.removed);
 
   // 2. protect, drop language-only sentences, rewrite phrases
