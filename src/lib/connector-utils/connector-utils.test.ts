@@ -660,6 +660,11 @@ describe('connector-utils', () => {
       mockFetch.mockReset();
       Object.keys(sitemapStorageStore).forEach((key) => delete sitemapStorageStore[key]);
       __resetSitemapCacheForTests();
+      window.configs = undefined;
+    });
+
+    afterAll(() => {
+      window.configs = undefined;
     });
 
     it('should discover a bare package-root overview page for a Built-in module (see #2554)', async () => {
@@ -698,61 +703,211 @@ describe('connector-utils', () => {
       );
     });
 
-    const s3Sitemap = `<urlset>
-      <url><loc>https://wso2.com/integration-platform/docs/connectors/catalog/storage-file/aws.s3/action-reference</loc></url>
-      <url><loc>https://wso2.com/integration-platform/docs/connectors/catalog/storage-file/aws.s3/overview</loc></url>
-      <url><loc>https://wso2.com/integration-platform/docs/connectors/catalog/storage-file/aws.s3/setup-guide</loc></url>
+    const guideSitemapUrl = 'https://choreolabs.com/documentation/integration/5.0.0/sitemap.xml';
+    const legacySitemapUrl =
+      'https://choreolabs.com/integration-platform/docs/connectors/sitemap.xml';
+    const guide = 'https://choreolabs.com/documentation/integration/5.0.0/connectors/catalog';
+    const legacy = 'https://wso2.com/integration-platform/docs/connectors/catalog';
+    const guideSitemap = `<urlset>
+      <url><loc>${guide}/storage-file/alfresco/actions/</loc></url>
+      <url><loc>${guide}/storage-file/alfresco/connector-overview/</loc></url>
+      <url><loc>${guide}/storage-file/alfresco/setup-guide/</loc></url>
+      <url><loc>${guide}/storage-file/aws.s3/overview/</loc></url>
     </urlset>`;
-    const s3Url =
-      'https://wso2.com/integration-platform/docs/connectors/catalog/storage-file/aws.s3/overview';
+    const legacySitemap = `<urlset>
+      <url><loc>${legacy}/storage-file/aws.s3/overview</loc></url>
+      <url><loc>${legacy}/communication/twilio/overview</loc></url>
+    </urlset>`;
+    const ok = (xml: string) => () =>
+      Promise.resolve({ ok: true, text: () => Promise.resolve(xml) });
+    const missing = () => Promise.resolve({ ok: false, text: () => Promise.resolve('') });
+    const blocked = () => Promise.reject(new TypeError('Failed to fetch'));
+    // Answers each sitemap address from `routes`; any other address is a 404.
+    const routeFetch = (routes: Record<string, () => Promise<unknown>>) =>
+      mockFetch.mockImplementation((url: string) => (routes[url] ?? missing)());
 
-    it('reads the sitemap from the new /connectors location first', async () => {
-      mockFetch.mockResolvedValue({ ok: true, text: () => Promise.resolve(s3Sitemap) });
+    it('links to the 5.0.0 documentation guide and prefers it over the previous docs site', async () => {
+      routeFetch({ [guideSitemapUrl]: ok(guideSitemap), [legacySitemapUrl]: ok(legacySitemap) });
 
       const docsUrlMap = await getConnectorDocsUrlMap();
 
-      expect(mockFetch).toHaveBeenCalledTimes(1);
-      expect(mockFetch).toHaveBeenCalledWith(
-        'https://wso2.com/integration-platform/docs/connectors/sitemap.xml'
+      expect(docsUrlMap.get('alfresco')).toBe(`${guide}/storage-file/alfresco/connector-overview/`);
+      expect(docsUrlMap.get('aws.s3')).toBe(`${guide}/storage-file/aws.s3/overview/`);
+    });
+
+    it('keeps the previous docs site for a connector the guide does not list yet', async () => {
+      routeFetch({ [guideSitemapUrl]: ok(guideSitemap), [legacySitemapUrl]: ok(legacySitemap) });
+
+      const docsUrlMap = await getConnectorDocsUrlMap();
+
+      expect(docsUrlMap.get('twilio')).toBe(`${legacy}/communication/twilio/overview`);
+    });
+
+    it('caches the merged map once the guide sitemap has loaded', async () => {
+      routeFetch({ [guideSitemapUrl]: ok(guideSitemap), [legacySitemapUrl]: ok(legacySitemap) });
+
+      await getConnectorDocsUrlMap();
+
+      expect(sitemapStorageMock.setItem).toHaveBeenCalledTimes(1);
+      expect(sitemapStorageMock.setItem).toHaveBeenCalledWith(
+        'connector_docs_sitemap_v5',
+        expect.stringContaining('alfresco')
       );
-      expect(docsUrlMap.get('aws.s3')).toBe(s3Url);
     });
 
-    it('falls back to the docs-root sitemap when the new one is missing', async () => {
-      mockFetch
-        .mockResolvedValueOnce({ ok: false, text: () => Promise.resolve('<html>404</html>') })
-        .mockResolvedValueOnce({ ok: true, text: () => Promise.resolve(s3Sitemap) });
+    it('reads the guide sitemap from window.configs.docsGuideSitemapUrl when it is set', async () => {
+      const configured = 'https://docs.example.com/integration/6.0.0/sitemap.xml';
+      window.configs = { docsGuideSitemapUrl: configured };
+      routeFetch({ [configured]: ok(guideSitemap), [legacySitemapUrl]: ok(legacySitemap) });
 
       const docsUrlMap = await getConnectorDocsUrlMap();
 
-      expect(mockFetch).toHaveBeenNthCalledWith(
-        2,
-        'https://wso2.com/integration-platform/docs/sitemap.xml'
+      expect(mockFetch).toHaveBeenCalledWith(configured);
+      expect(mockFetch).not.toHaveBeenCalledWith(guideSitemapUrl);
+      expect(docsUrlMap.get('alfresco')).toBe(`${guide}/storage-file/alfresco/connector-overview/`);
+    });
+
+    it.each(['not a url', 'javascript:alert(1)', 42])(
+      'ignores a configured sitemap that is not an http(s) URL (%p), with a warning',
+      async (value) => {
+        const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+        window.configs = { docsGuideSitemapUrl: value as unknown as string };
+        routeFetch({ [guideSitemapUrl]: ok(guideSitemap), [legacySitemapUrl]: ok(legacySitemap) });
+
+        const docsUrlMap = await getConnectorDocsUrlMap();
+
+        expect(mockFetch).toHaveBeenCalledWith(guideSitemapUrl);
+        expect(docsUrlMap.get('alfresco')).toBe(
+          `${guide}/storage-file/alfresco/connector-overview/`
+        );
+        expect(warn).toHaveBeenCalledTimes(1);
+        warn.mockRestore();
+      }
+    );
+
+    it('reuses a fresh cached map built from the same guide sitemap', async () => {
+      // The project's jest config resets mock implementations before every test.
+      sitemapStorageMock.getItem.mockImplementation(
+        (key: string) => sitemapStorageStore[key] ?? null
       );
-      expect(docsUrlMap.get('aws.s3')).toBe(s3Url);
-    });
-
-    it('falls back when the new sitemap answers 200 but lists no catalog URLs', async () => {
-      mockFetch
-        .mockResolvedValueOnce({
-          ok: true,
-          text: () => Promise.resolve('<html><body>Not a sitemap</body></html>'),
-        })
-        .mockResolvedValueOnce({ ok: true, text: () => Promise.resolve(s3Sitemap) });
+      sitemapStorageStore['connector_docs_sitemap_v5'] = JSON.stringify({
+        entries: [['cached', 'https://docs.example.com/cached']],
+        timestamp: Date.now(),
+        source: guideSitemapUrl,
+      });
 
       const docsUrlMap = await getConnectorDocsUrlMap();
 
-      expect(mockFetch).toHaveBeenCalledTimes(2);
-      expect(docsUrlMap.get('aws.s3')).toBe(s3Url);
+      expect(mockFetch).not.toHaveBeenCalled();
+      expect(docsUrlMap.get('cached')).toBe('https://docs.example.com/cached');
     });
 
-    it('returns an empty map, without caching it, when no sitemap is available', async () => {
-      mockFetch.mockResolvedValue({ ok: false, text: () => Promise.resolve('') });
+    it('ignores a cached map that was built from a different guide sitemap', async () => {
+      // The project's jest config resets mock implementations before every test.
+      sitemapStorageMock.getItem.mockImplementation(
+        (key: string) => sitemapStorageStore[key] ?? null
+      );
+      sitemapStorageStore['connector_docs_sitemap_v5'] = JSON.stringify({
+        entries: [['stale', 'https://docs.example.com/stale']],
+        timestamp: Date.now(),
+        source: 'https://docs.example.com/integration/4.0.0/sitemap.xml',
+      });
+      routeFetch({ [guideSitemapUrl]: ok(guideSitemap), [legacySitemapUrl]: ok(legacySitemap) });
+
+      const docsUrlMap = await getConnectorDocsUrlMap();
+
+      expect(docsUrlMap.has('stale')).toBe(false);
+      expect(docsUrlMap.get('alfresco')).toBe(`${guide}/storage-file/alfresco/connector-overview/`);
+    });
+
+    it('uses the previous docs site alone, without caching, when the guide sitemap is blocked', async () => {
+      const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+      routeFetch({ [guideSitemapUrl]: blocked, [legacySitemapUrl]: ok(legacySitemap) });
+
+      const docsUrlMap = await getConnectorDocsUrlMap();
+
+      expect(docsUrlMap.get('twilio')).toBe(`${legacy}/communication/twilio/overview`);
+      expect(docsUrlMap.has('alfresco')).toBe(false);
+      expect(sitemapStorageMock.setItem).not.toHaveBeenCalled();
+      expect(warn).toHaveBeenCalledTimes(1);
+      warn.mockRestore();
+    });
+
+    it('uses the guide alone when the previous docs site is unavailable', async () => {
+      routeFetch({ [guideSitemapUrl]: ok(guideSitemap) });
+
+      const docsUrlMap = await getConnectorDocsUrlMap();
+
+      expect(docsUrlMap.get('alfresco')).toBe(`${guide}/storage-file/alfresco/connector-overview/`);
+      expect(docsUrlMap.has('twilio')).toBe(false);
+      // A guide-only map must not be cached: it would hide the previous site's connectors for
+      // the whole cache lifetime even after that site recovers.
+      expect(sitemapStorageMock.setItem).not.toHaveBeenCalled();
+    });
+
+    it('reads a sitemap served over http, with http catalog URLs', async () => {
+      const httpSitemapUrl = 'http://localhost:4000/integration/sitemap.xml';
+      const httpGuide = 'http://localhost:4000/integration/connectors/catalog';
+      window.configs = { docsGuideSitemapUrl: httpSitemapUrl };
+      routeFetch({
+        [httpSitemapUrl]: ok(
+          `<urlset><url><loc>${httpGuide}/storage-file/alfresco/connector-overview/</loc></url></urlset>`
+        ),
+      });
+
+      const docsUrlMap = await getConnectorDocsUrlMap();
+
+      expect(docsUrlMap.get('alfresco')).toBe(
+        `${httpGuide}/storage-file/alfresco/connector-overview/`
+      );
+    });
+
+    it('tries the other previous-site locations when a request is blocked, as a CORS failure is', async () => {
+      routeFetch({
+        [guideSitemapUrl]: ok(guideSitemap),
+        [legacySitemapUrl]: blocked,
+        'https://wso2.com/integration-platform/docs/connectors/sitemap.xml': ok(legacySitemap),
+      });
+
+      const docsUrlMap = await getConnectorDocsUrlMap();
+
+      expect(docsUrlMap.get('twilio')).toBe(`${legacy}/communication/twilio/overview`);
+    });
+
+    it('falls back to the docs-root sitemap of the previous site when the /connectors ones are missing', async () => {
+      routeFetch({
+        [guideSitemapUrl]: ok(guideSitemap),
+        'https://wso2.com/integration-platform/docs/sitemap.xml': ok(legacySitemap),
+      });
+
+      const docsUrlMap = await getConnectorDocsUrlMap();
+
+      expect(docsUrlMap.get('twilio')).toBe(`${legacy}/communication/twilio/overview`);
+    });
+
+    it('skips a 200 answer that lists no catalog URLs', async () => {
+      routeFetch({
+        [guideSitemapUrl]: ok('<html><body>Not a sitemap</body></html>'),
+        [legacySitemapUrl]: ok(legacySitemap),
+      });
+      const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+
+      const docsUrlMap = await getConnectorDocsUrlMap();
+
+      expect(docsUrlMap.get('twilio')).toBe(`${legacy}/communication/twilio/overview`);
+      warn.mockRestore();
+    });
+
+    it('returns an empty map, without caching it, and warns when no sitemap is available', async () => {
+      const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+      mockFetch.mockImplementation(missing);
 
       const docsUrlMap = await getConnectorDocsUrlMap();
 
       expect(docsUrlMap.size).toBe(0);
       expect(sitemapStorageMock.setItem).not.toHaveBeenCalled();
+      expect(warn).toHaveBeenCalledTimes(1);
+      warn.mockRestore();
     });
   });
 

@@ -33,6 +33,8 @@ declare global {
   interface Window {
     configs?: {
       lightGalleryKey?: string;
+      /** Sitemap of the connector documentation guide (read by connector-utils). */
+      docsGuideSitemapUrl?: string;
     };
   }
 }

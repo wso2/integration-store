@@ -303,6 +303,17 @@ wso2-integration-store/
 
 No environment variables required. The application uses public Ballerina Central APIs.
 
+### Runtime Configuration (`public/config.js`)
+
+Deployment settings are read from `public/config.js` at run time, so changing them needs no rebuild or code change. Copy `public/config.example.js` to `public/config.js` (the file is not committed). Every key is optional.
+
+| Key                   | Purpose                                                                                                                                                       |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `lightGalleryKey`     | LightGallery license key. Leave empty for local development.                                                                                                  |
+| `docsGuideSitemapUrl` | Sitemap of the connector documentation guide, for example `https://choreolabs.com/documentation/integration/latest/sitemap.xml`. Defaults to the 5.0.0 guide. |
+
+Connector pages link to the documentation read from this sitemap. Connectors the guide does not list yet keep their link to the previous docs site. A cached copy of the links is ignored when this URL changes.
+
 ### npm Configuration
 
 **File:** `.npmrc`
