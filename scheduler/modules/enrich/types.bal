@@ -27,7 +27,9 @@ public type ConnectorMetadata record {|
 
 # Runtime a connector can be used with.
 public enum Profile {
+    # Ballerina connectors, used from the Integrator.
     INTEGRATOR,
+    # MI connectors and components.
     MI
 }
 

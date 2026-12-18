@@ -22,7 +22,7 @@
 //          store/src/lib/connector-utils/hidden-packages.json, deprecated-packages.json
 
 # Full package name (without org) to display name; highest priority in display-name resolution.
-public final readonly & map<string> DISPLAY_NAME_OVERRIDES = {
+final readonly & map<string> DISPLAY_NAME_OVERRIDES = {
     "aayu.mftg.as2": "Aayu MFTG AS2",
     "activecampaign": "ActiveCampaign",
     "activemq.driver": "ActiveMQ Driver",
@@ -245,7 +245,7 @@ public final readonly & map<string> DISPLAY_NAME_OVERRIDES = {
 };
 
 # Lower-case word to proper capitalisation, applied per dot-separated part of a package name.
-public final readonly & map<string> CAPITALIZATION_DICTIONARY = {
+final readonly & map<string> CAPITALIZATION_DICTIONARY = {
     "adp": "ADP",
     "ai": "AI",
     "amqp": "AMQP",
@@ -349,7 +349,7 @@ public final readonly & map<string> CAPITALIZATION_DICTIONARY = {
 };
 
 # Lower-case "org/name" to the MI component ids that belong to it; the first id is the default.
-public final readonly & map<string[]> MI_MAPPING = {
+final readonly & map<string[]> MI_MAPPING = {
     "ballerina/ai": ["mi-module-generative-ai"],
     "ballerina/crypto": ["mediation-cryptography-module"],
     "ballerina/data.csv": ["mediation-csv-module"],
@@ -405,7 +405,7 @@ public final readonly & map<string[]> MI_MAPPING = {
 public const string MI_ONLY_ORG = "wso2-mi";
 
 # MI connectors that have no Ballerina package, in the frontend's order.
-public final readonly & MiOnlyConnector[] MI_ONLY_CONNECTORS = [
+final readonly & MiOnlyConnector[] MI_ONLY_CONNECTORS = [
     {
         id: "esb-connector-pcml",
         name: "AS400 PCML",
@@ -463,7 +463,7 @@ public final readonly & MiOnlyConnector[] MI_ONLY_CONNECTORS = [
 ];
 
 # Order the Areas are visited in each round of the default "Most Popular" view.
-public final readonly & string[] AREA_ORDER = [
+final readonly & string[] AREA_ORDER = [
     "CRM & Sales",
     "ERP & Business Operations",
     "Protocol",
@@ -483,22 +483,22 @@ public final readonly & string[] AREA_ORDER = [
 ];
 
 # Renamed Area tags that count as a listed Area.
-public final readonly & map<string> AREA_ALIASES = {
+final readonly & map<string> AREA_ALIASES = {
     "Network & Protocols": "Protocol"
 };
 
 # Package type tag to rank inside an Area (Connector first); other types rank after these.
-public final readonly & map<int> TYPE_ORDER = {"Connector": 0, "Trigger": 1, "Library": 2};
+final readonly & map<int> TYPE_ORDER = {"Connector": 0, "Trigger": 1, "Library": 2};
 
 # Rank of a library inside an Area; libraries also have their own popularity floor.
-public const int LIBRARY_TYPE_RANK = 2;
+const int LIBRARY_TYPE_RANK = 2;
 
 # Rank inside an Area of a package whose type is not in TYPE_ORDER.
-public const int OTHER_TYPE_RANK = 3;
+const int OTHER_TYPE_RANK = 3;
 
 # Lower-cased hidden packages (hidden-packages.json plus deprecated-packages.json): a bare
 # name hides that name under every org, "org/name" hides one org's package.
-public final readonly & map<boolean> HIDDEN_PACKAGES_LOWER = {
+final readonly & map<boolean> HIDDEN_PACKAGES_LOWER = {
     "ai.agent": true,
     "ai.devant": true,
     "ai.eval": true,
@@ -615,13 +615,13 @@ public final readonly & map<boolean> HIDDEN_PACKAGES_LOWER = {
 };
 
 # Minimum downloads per day for a package to take a turn in the Area rounds.
-public const float MIN_RATE_PER_DAY = 5;
+const float MIN_RATE_PER_DAY = 5;
 
 # Minimum downloads per day for a library to take a turn in the Area rounds.
-public const float MIN_LIBRARY_RATE_PER_DAY = 25;
+const float MIN_LIBRARY_RATE_PER_DAY = 25;
 
 # Weight of log10(download rate + 1) in the popularity score.
-public const float RATE_WEIGHT = 0.7;
+const float RATE_WEIGHT = 0.7;
 
 # Weight of log10(lifetime downloads + 1) in the popularity score.
-public const float TOTAL_WEIGHT = 0.3;
+const float TOTAL_WEIGHT = 0.3;

@@ -129,13 +129,13 @@ const bal = `// Copyright (c) 2026 WSO2 LLC. (http://www.wso2.com) All Rights Re
 //          store/src/lib/connector-utils/hidden-packages.json, deprecated-packages.json
 
 # Full package name (without org) to display name; highest priority in display-name resolution.
-public final readonly & map<string> DISPLAY_NAME_OVERRIDES = ${mapOfStrings(DISPLAY_NAME_OVERRIDES)};
+final readonly & map<string> DISPLAY_NAME_OVERRIDES = ${mapOfStrings(DISPLAY_NAME_OVERRIDES)};
 
 # Lower-case word to proper capitalisation, applied per dot-separated part of a package name.
-public final readonly & map<string> CAPITALIZATION_DICTIONARY = ${mapOfStrings(CAPITALIZATION_DICTIONARY)};
+final readonly & map<string> CAPITALIZATION_DICTIONARY = ${mapOfStrings(CAPITALIZATION_DICTIONARY)};
 
 # Lower-case "org/name" to the MI component ids that belong to it; the first id is the default.
-public final readonly & map<string[]> MI_MAPPING = {
+final readonly & map<string[]> MI_MAPPING = {
 ${sortedEntries(miMapping.MI_MAPPING)
   .map(([k, v]) => mappingEntry(k, v))
   .join(',\n')}
@@ -145,7 +145,7 @@ ${sortedEntries(miMapping.MI_MAPPING)
 public const string MI_ONLY_ORG = ${q(miOnly.MI_ONLY_ORG)};
 
 # MI connectors that have no Ballerina package, in the frontend's order.
-public final readonly & MiOnlyConnector[] MI_ONLY_CONNECTORS = [
+final readonly & MiOnlyConnector[] MI_ONLY_CONNECTORS = [
 ${miOnly.MI_ONLY_CONNECTORS.map(
   (c) => `    {
         id: ${q(c.id)},
@@ -157,27 +157,27 @@ ${miOnly.MI_ONLY_CONNECTORS.map(
 ];
 
 # Order the Areas are visited in each round of the default "Most Popular" view.
-public final readonly & string[] AREA_ORDER = [
+final readonly & string[] AREA_ORDER = [
 ${interleave.AREA_ORDER.map((area) => `    ${q(area)}`).join(',\n')}
 ];
 
 # Renamed Area tags that count as a listed Area.
-public final readonly & map<string> AREA_ALIASES = ${mapOfStrings(AREA_ALIASES)};
+final readonly & map<string> AREA_ALIASES = ${mapOfStrings(AREA_ALIASES)};
 
 # Package type tag to rank inside an Area (Connector first); other types rank after these.
-public final readonly & map<int> TYPE_ORDER = {${Object.entries(TYPE_ORDER)
+final readonly & map<int> TYPE_ORDER = {${Object.entries(TYPE_ORDER)
   .map(([k, v]) => `${q(k)}: ${v}`)
   .join(', ')}};
 
 # Rank of a library inside an Area; libraries also have their own popularity floor.
-public const int LIBRARY_TYPE_RANK = ${TYPE_ORDER.Library};
+const int LIBRARY_TYPE_RANK = ${TYPE_ORDER.Library};
 
 # Rank inside an Area of a package whose type is not in TYPE_ORDER.
-public const int OTHER_TYPE_RANK = ${OTHER_TYPE_RANK};
+const int OTHER_TYPE_RANK = ${OTHER_TYPE_RANK};
 
 # Lower-cased hidden packages (hidden-packages.json plus deprecated-packages.json): a bare
 # name hides that name under every org, "org/name" hides one org's package.
-public final readonly & map<boolean> HIDDEN_PACKAGES_LOWER = {
+final readonly & map<boolean> HIDDEN_PACKAGES_LOWER = {
 ${[...new Set([...utils.HIDDEN_PACKAGES].map((e) => e.toLowerCase()))]
   .sort()
   .map((e) => `    ${q(e)}: true`)
@@ -185,16 +185,16 @@ ${[...new Set([...utils.HIDDEN_PACKAGES].map((e) => e.toLowerCase()))]
 };
 
 # Minimum downloads per day for a package to take a turn in the Area rounds.
-public const float MIN_RATE_PER_DAY = ${interleave.MIN_RATE_PER_DAY};
+const float MIN_RATE_PER_DAY = ${interleave.MIN_RATE_PER_DAY};
 
 # Minimum downloads per day for a library to take a turn in the Area rounds.
-public const float MIN_LIBRARY_RATE_PER_DAY = ${interleave.MIN_LIBRARY_RATE_PER_DAY};
+const float MIN_LIBRARY_RATE_PER_DAY = ${interleave.MIN_LIBRARY_RATE_PER_DAY};
 
 # Weight of log10(download rate + 1) in the popularity score.
-public const float RATE_WEIGHT = ${popularity.RATE_WEIGHT};
+const float RATE_WEIGHT = ${popularity.RATE_WEIGHT};
 
 # Weight of log10(lifetime downloads + 1) in the popularity score.
-public const float TOTAL_WEIGHT = ${popularity.TOTAL_WEIGHT};
+const float TOTAL_WEIGHT = ${popularity.TOTAL_WEIGHT};
 `;
 
 // ---- Golden data ------------------------------------------------------------------------
