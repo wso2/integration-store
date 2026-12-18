@@ -579,8 +579,9 @@ function docsUrlsFromSitemap(xml: string): Map<string, string> {
  * lists links to the guide (see getDocsGuideSitemapUrl); one it does not list yet keeps its link
  * to the previous docs site. The map is cached in localStorage for 6 hours once both sitemaps
  * have loaded. When only one has (for example on localhost, where the guide sitemap is blocked by
- * CORS) the map holds that site's links only and is not cached, so a reload retries. Falls back
- * to an empty map when neither sitemap can be loaded.
+ * CORS) the map holds that site's links only. It is not cached, but it is kept until the page is
+ * reloaded, and the reload retries the source that failed. Falls back to an empty map when
+ * neither sitemap can be loaded; only then does the next call retry.
  */
 export function getConnectorDocsUrlMap(): Promise<Map<string, string>> {
   if (sitemapPromise) return sitemapPromise;
@@ -643,7 +644,7 @@ export function getConnectorDocsUrlMap(): Promise<Map<string, string>> {
     return docsUrlMap;
   })();
 
-  // Reset on failure so the next call retries; store the wrapped promise itself so
+  // Reset when no sitemap could be loaded so the next call retries; store the wrapped promise itself so
   // concurrent callers hitting the guard above also receive the empty-map fallback.
   sitemapPromise = fetchPromise.catch((e) => {
     // An empty map makes every connector link to Ballerina Central, the same as a connector
