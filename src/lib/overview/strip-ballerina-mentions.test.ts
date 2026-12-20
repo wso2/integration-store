@@ -358,3 +358,38 @@ describe('trailing-preposition: through / by', () => {
     ).toBe('Connects to the OneNote API. It can create pages.');
   });
 });
+
+describe('a mention that is one member of a list', () => {
+  it('keeps "for Ballerina" when the comma names another technology', () => {
+    const text = 'Connectors for Ballerina, Spring and Java.';
+    expect(stripBallerinaMentions(text)).toBe(text);
+  });
+
+  it('keeps it with a three-member list and an Oxford comma', () => {
+    const text = 'Connectors for Ballerina, Spring, and Java.';
+    expect(stripBallerinaMentions(text)).toBe(text);
+  });
+
+  it('keeps it when the list uses "or" or "as well as"', () => {
+    expect(stripBallerinaMentions('Connectors for Ballerina, Spring or Java.')).toBe(
+      'Connectors for Ballerina, Spring or Java.'
+    );
+    expect(stripBallerinaMentions('Connectors for Ballerina, as well as Spring.')).toBe(
+      'Connectors for Ballerina, as well as Spring.'
+    );
+  });
+
+  it('still removes the phrase when the comma does not continue a list', () => {
+    expect(stripBallerinaMentions('Servers in Ballerina, enabling fast calls.')).toBe(
+      'Servers, enabling fast calls.'
+    );
+    expect(
+      stripBallerinaMentions('Connects to Zoom API from Ballerina, then sends a message.')
+    ).toBe('Connects to Zoom API, then sends a message.');
+  });
+
+  it('reports the kept mention as residual', () => {
+    const analysis = analyzeBallerinaMentions('Connectors for Ballerina, Spring and Java.');
+    expect(analysis.residual.map((r) => r.match)).toContain('Ballerina');
+  });
+});

@@ -146,6 +146,17 @@ const startsSentence = (str: string, offset: number): boolean => {
 };
 const capitalise = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
+/**
+ * Does a comma after a mention continue into another member of a list? In
+ * "Connectors for Ballerina, Spring and Java." the mention names one technology and the sentence
+ * goes on to name others, so removing "for Ballerina" changes what the sentence says.
+ */
+const continuesList = (text: string): boolean => {
+  const rest = /^,[ \t]*([^.;:!?]*)/.exec(text);
+  if (!rest) return false;
+  return /\b(?:and|or|nor|but|plus|as well as|along with|together with|versus|vs)\b/i.test(rest[1]);
+};
+
 /** Phrases cut out of sentences that stay. Applied in order to the masked text. */
 const REPLACE_RULES: ReplaceRule[] = [
   {
@@ -170,9 +181,11 @@ const REPLACE_RULES: ReplaceRule[] = [
     description: '"... for / in / with / using / from / through Ballerina" at the end of a clause',
     // The lead is a space, or the end of a masked link target ("[API](url)from Ballerina"),
     // which has no space in front of the preposition. That placeholder is kept.
+    // A mention that is one member of a list keeps its phrase: the comma does not end the clause.
     pattern:
       /(\s+|\uE001)(?:for|in|with|using|on|via|from|through|by)\s+(?:the\s+)?Ballerina(?=[.,;:!?)]|$)/gim,
-    replace: (_m: string, lead: string) => (lead === CLOSE ? CLOSE : ''),
+    replace: (m: string, lead: string, offset: number, str: string) =>
+      continuesList(str.slice(offset + m.length)) ? m : lead === CLOSE ? CLOSE : '',
   },
   {
     id: 'possessive',
