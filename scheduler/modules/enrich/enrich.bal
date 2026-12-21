@@ -22,7 +22,7 @@
 import ballerina/lang.regexp;
 
 # Value used when a package has no Area, Vendor or Type keyword.
-public const string METADATA_FALLBACK = "Other";
+const string METADATA_FALLBACK = "Other";
 
 const AREA_PREFIX = "Area/";
 const VENDOR_PREFIX = "Vendor/";
