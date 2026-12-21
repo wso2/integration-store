@@ -3,10 +3,38 @@ name: Backend
 on:
   push:
     branches: [main, develop, backend]
-    paths: ['service/**', 'scheduler/**', 'db/**', 'contracts/**', '.github/workflows/backend.yml']
+    paths:
+      - 'service/**'
+      - 'scheduler/**'
+      - 'db/**'
+      - 'contracts/**'
+      - 'tools/**'
+      - '.github/workflows/backend.yml'
+      # Frontend sources that tools/gen-tables.js reads.
+      - 'store/src/lib/connector-utils/connector-utils.ts'
+      - 'store/src/lib/connector-utils/hidden-packages.json'
+      - 'store/src/lib/connector-utils/deprecated-packages.json'
+      - 'store/src/lib/mi-connector/mi-mapping.ts'
+      - 'store/src/lib/mi-connector/mi-only.ts'
+      - 'store/src/lib/priority-catalogue/area-interleave.js'
+      - 'store/src/lib/priority-catalogue/popularity-score.js'
   pull_request:
     branches: [main, develop, backend]
-    paths: ['service/**', 'scheduler/**', 'db/**', 'contracts/**', '.github/workflows/backend.yml']
+    paths:
+      - 'service/**'
+      - 'scheduler/**'
+      - 'db/**'
+      - 'contracts/**'
+      - 'tools/**'
+      - '.github/workflows/backend.yml'
+      # Frontend sources that tools/gen-tables.js reads.
+      - 'store/src/lib/connector-utils/connector-utils.ts'
+      - 'store/src/lib/connector-utils/hidden-packages.json'
+      - 'store/src/lib/connector-utils/deprecated-packages.json'
+      - 'store/src/lib/mi-connector/mi-mapping.ts'
+      - 'store/src/lib/mi-connector/mi-only.ts'
+      - 'store/src/lib/priority-catalogue/area-interleave.js'
+      - 'store/src/lib/priority-catalogue/popularity-score.js'
 
 jobs:
   build-and-test:
@@ -26,3 +54,18 @@ jobs:
           version: 2201.14.1
       - run: bal build
       - run: bal test
+
+  parity:
+    name: Generated data matches the frontend
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+          cache-dependency-path: store/package-lock.json
+      - run: npm ci --ignore-scripts
+        working-directory: store
+      - run: node tools/gen-tables.js
+      - run: git diff --exit-code -- scheduler/modules/enrich/tables.bal scheduler/tests/resources/golden.json
