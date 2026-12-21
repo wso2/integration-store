@@ -153,7 +153,8 @@ const capitalise = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1)
  * text straight after the comma counts: a later "and" in the clause does not make it a list.
  */
 const LIST_PHRASE = /^,[ \t]*(?:as well as|along with|together with)\b/i;
-const LIST_MEMBER = /^,[ \t]*[A-Z][\w.+#-]*(?:[ \t]+[A-Z][\w.+#-]*)*[ \t]*(?:,|[ \t]\b|[.;:!?)]|$)/;
+const LIST_MEMBER =
+  /^,[ \t]*[A-Z][\w.+#-]*(?:[ \t]+[A-Z][\w.+#-]*)*[ \t]*(?:,|[ \t](?:and|or|nor)\b|[.;:!?)]|$)/;
 const continuesList = (text: string): boolean => LIST_PHRASE.test(text) || LIST_MEMBER.test(text);
 
 /** Phrases cut out of sentences that stay. Applied in order to the masked text. */
