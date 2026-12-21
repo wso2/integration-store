@@ -379,13 +379,35 @@ describe('a mention that is one member of a list', () => {
     );
   });
 
-  it('still removes the phrase when the comma does not continue a list', () => {
-    expect(stripBallerinaMentions('Servers in Ballerina, enabling fast calls.')).toBe(
-      'Servers, enabling fast calls.'
-    );
-    expect(
-      stripBallerinaMentions('Connects to Zoom API from Ballerina, then sends a message.')
-    ).toBe('Connects to Zoom API, then sends a message.');
+  it.each([
+    ['Servers in Ballerina, enabling fast calls.', 'Servers, enabling fast calls.'],
+    [
+      'Connects to Zoom API from Ballerina, then sends a message.',
+      'Connects to Zoom API, then sends a message.',
+    ],
+    [
+      'Connects to Salesforce from Ballerina, allowing you to create, read, update and delete records.',
+      'Connects to Salesforce, allowing you to create, read, update and delete records.',
+    ],
+    [
+      'Servers in Ballerina, enabling fast calls and low latency.',
+      'Servers, enabling fast calls and low latency.',
+    ],
+    [
+      'Connects to Zoom API from Ballerina, then sends a message and logs it.',
+      'Connects to Zoom API, then sends a message and logs it.',
+    ],
+    [
+      'Connects to Stripe from Ballerina, which supports OAuth and API keys.',
+      'Connects to Stripe, which supports OAuth and API keys.',
+    ],
+    ['Available for Ballerina, but requires Java 17.', 'Available, but requires Java 17.'],
+    [
+      'Build integrations with Ballerina, and deploy them to Kubernetes.',
+      'Build integrations, and deploy them to Kubernetes.',
+    ],
+  ])('still removes the phrase when the comma does not continue a list: %s', (input, expected) => {
+    expect(stripBallerinaMentions(input)).toBe(expected);
   });
 
   it('reports the kept mention as residual', () => {

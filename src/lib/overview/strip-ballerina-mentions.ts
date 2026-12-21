@@ -149,13 +149,12 @@ const capitalise = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1)
 /**
  * Does a comma after a mention continue into another member of a list? In
  * "Connectors for Ballerina, Spring and Java." the mention names one technology and the sentence
- * goes on to name others, so removing "for Ballerina" changes what the sentence says.
+ * goes on to name others, so removing "for Ballerina" changes what the sentence says. Only the
+ * text straight after the comma counts: a later "and" in the clause does not make it a list.
  */
-const continuesList = (text: string): boolean => {
-  const rest = /^,[ \t]*([^.;:!?]*)/.exec(text);
-  if (!rest) return false;
-  return /\b(?:and|or|nor|but|plus|as well as|along with|together with|versus|vs)\b/i.test(rest[1]);
-};
+const LIST_PHRASE = /^,[ \t]*(?:as well as|along with|together with)\b/i;
+const LIST_MEMBER = /^,[ \t]*[A-Z][\w.+#-]*(?:[ \t]+[A-Z][\w.+#-]*)*[ \t]*(?:,|[ \t]\b|[.;:!?)]|$)/;
+const continuesList = (text: string): boolean => LIST_PHRASE.test(text) || LIST_MEMBER.test(text);
 
 /** Phrases cut out of sentences that stay. Applied in order to the masked text. */
 const REPLACE_RULES: ReplaceRule[] = [
