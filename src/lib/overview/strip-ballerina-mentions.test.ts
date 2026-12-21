@@ -370,6 +370,19 @@ describe('a mention that is one member of a list', () => {
     expect(stripBallerinaMentions(text)).toBe(text);
   });
 
+  it('keeps it when the list member ends a bullet line with no period', () => {
+    const lf = '- Libraries for Ballerina, Spring\n- Next item';
+    expect(stripBallerinaMentions(lf)).toBe(lf);
+    const crlf = '- Libraries for Ballerina, Spring\r\n- Next item';
+    expect(stripBallerinaMentions(crlf)).toBe(crlf);
+  });
+
+  it('known limit: a list member that starts lowercase is not recognised', () => {
+    expect(stripBallerinaMentions('Connectors for Ballerina, gRPC and Java.')).toBe(
+      'Connectors, gRPC and Java.'
+    );
+  });
+
   it('keeps it when the list uses "or" or "as well as"', () => {
     expect(stripBallerinaMentions('Connectors for Ballerina, Spring or Java.')).toBe(
       'Connectors for Ballerina, Spring or Java.'
