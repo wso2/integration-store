@@ -358,3 +358,73 @@ describe('trailing-preposition: through / by', () => {
     ).toBe('Connects to the OneNote API. It can create pages.');
   });
 });
+
+describe('a mention that is one member of a list', () => {
+  it('keeps "for Ballerina" when the comma names another technology', () => {
+    const text = 'Connectors for Ballerina, Spring and Java.';
+    expect(stripBallerinaMentions(text)).toBe(text);
+  });
+
+  it('keeps it with a three-member list and an Oxford comma', () => {
+    const text = 'Connectors for Ballerina, Spring, and Java.';
+    expect(stripBallerinaMentions(text)).toBe(text);
+  });
+
+  it('keeps it when the list member ends a bullet line with no period', () => {
+    const lf = '- Libraries for Ballerina, Spring\n- Next item';
+    expect(stripBallerinaMentions(lf)).toBe(lf);
+    const crlf = '- Libraries for Ballerina, Spring\r\n- Next item';
+    expect(stripBallerinaMentions(crlf)).toBe(crlf);
+  });
+
+  it('known limit: a list member that starts lowercase is not recognised', () => {
+    expect(stripBallerinaMentions('Connectors for Ballerina, gRPC and Java.')).toBe(
+      'Connectors, gRPC and Java.'
+    );
+  });
+
+  it('keeps it when the list uses "or" or "as well as"', () => {
+    expect(stripBallerinaMentions('Connectors for Ballerina, Spring or Java.')).toBe(
+      'Connectors for Ballerina, Spring or Java.'
+    );
+    expect(stripBallerinaMentions('Connectors for Ballerina, as well as Spring.')).toBe(
+      'Connectors for Ballerina, as well as Spring.'
+    );
+  });
+
+  it.each([
+    ['Servers in Ballerina, enabling fast calls.', 'Servers, enabling fast calls.'],
+    [
+      'Connects to Zoom API from Ballerina, then sends a message.',
+      'Connects to Zoom API, then sends a message.',
+    ],
+    [
+      'Connects to Salesforce from Ballerina, allowing you to create, read, update and delete records.',
+      'Connects to Salesforce, allowing you to create, read, update and delete records.',
+    ],
+    [
+      'Servers in Ballerina, enabling fast calls and low latency.',
+      'Servers, enabling fast calls and low latency.',
+    ],
+    [
+      'Connects to Zoom API from Ballerina, then sends a message and logs it.',
+      'Connects to Zoom API, then sends a message and logs it.',
+    ],
+    [
+      'Connects to Stripe from Ballerina, which supports OAuth and API keys.',
+      'Connects to Stripe, which supports OAuth and API keys.',
+    ],
+    ['Available for Ballerina, but requires Java 17.', 'Available, but requires Java 17.'],
+    [
+      'Build integrations with Ballerina, and deploy them to Kubernetes.',
+      'Build integrations, and deploy them to Kubernetes.',
+    ],
+  ])('still removes the phrase when the comma does not continue a list: %s', (input, expected) => {
+    expect(stripBallerinaMentions(input)).toBe(expected);
+  });
+
+  it('reports the kept mention as residual', () => {
+    const analysis = analyzeBallerinaMentions('Connectors for Ballerina, Spring and Java.');
+    expect(analysis.residual.map((r) => r.match)).toContain('Ballerina');
+  });
+});
